@@ -11,10 +11,21 @@ import type { ParticipantRole } from '@/payload-types'
 import type { QuickViewItem } from '../components/QuickViewDrawer'
 import { LinkIcon, TagIcon } from '@heroicons/react/16/solid'
 
+function normalizeToPath(url: string): string {
+  try {
+    const parsed = new URL(url)
+    return parsed.pathname + parsed.search + parsed.hash
+  } catch {
+    return url
+  }
+}
+
 function CopyLinkCell({ url }: { url: string }) {
   const [copied, setCopied] = useState(false)
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(url)
+    const absolute =
+      typeof window !== 'undefined' ? `${window.location.origin}${normalizeToPath(url)}` : url
+    await navigator.clipboard.writeText(absolute)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
@@ -138,7 +149,7 @@ export function makeColumns(
         const url = row.original.publicFormLink
         return url ? (
           <a
-            href={url}
+            href={normalizeToPath(url)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
