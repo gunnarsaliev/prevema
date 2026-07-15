@@ -21,6 +21,11 @@ interface EmailTemplate {
   description?: string
 }
 
+interface ImageTemplateRole {
+  id: number | string
+  name: string
+}
+
 interface ImageTemplate {
   id: number | string
   name: string
@@ -28,6 +33,8 @@ interface ImageTemplate {
   height?: number
   previewImage?: string | null
   elements?: any[]
+  participantRole?: ImageTemplateRole[]
+  partnerType?: ImageTemplateRole[]
 }
 
 interface EmailProgress {
@@ -53,6 +60,7 @@ interface GenerateWithPrevemaDrawerProps {
   onOpenChange: (open: boolean) => void
   partnerIds: string[]
   organizationId: string | null
+  partnerTypeIds: (number | string)[]
 }
 
 export function GenerateWithPrevemaDrawer({
@@ -60,6 +68,7 @@ export function GenerateWithPrevemaDrawer({
   onOpenChange,
   partnerIds,
   organizationId,
+  partnerTypeIds,
 }: GenerateWithPrevemaDrawerProps) {
   const [tab, setTab] = useState<'email' | 'image'>('email')
 
@@ -107,8 +116,10 @@ export function GenerateWithPrevemaDrawer({
     const fetchImage = async () => {
       setLoadingImage(true)
       try {
+        const typeFilter =
+          partnerTypeIds.length > 0 ? `&partnerTypes=${partnerTypeIds.join(',')}` : ''
         const res = await fetch(
-          `/api/load-image-templates?organization=${organizationId}`,
+          `/api/load-image-templates?organization=${organizationId}${typeFilter}`,
           { credentials: 'include' },
         )
         const data = (await res.json()) as { templates?: ImageTemplate[] }
@@ -123,7 +134,7 @@ export function GenerateWithPrevemaDrawer({
 
     void fetchEmail()
     void fetchImage()
-  }, [open, organizationId])
+  }, [open, organizationId, partnerTypeIds])
 
   const isBusy = busyTemplateId !== null
 
@@ -221,9 +232,7 @@ export function GenerateWithPrevemaDrawer({
       // Fetch partners with depth=2 for variable substitution
       const partners = await Promise.all(
         partnerIds.map((id) =>
-          fetch(`/api/partners/${id}?depth=2`, { credentials: 'include' }).then((r) =>
-            r.json(),
-          ),
+          fetch(`/api/partners/${id}?depth=2`, { credentials: 'include' }).then((r) => r.json()),
         ),
       )
 
@@ -299,10 +308,7 @@ export function GenerateWithPrevemaDrawer({
 
   return (
     <Sheet open={open} onOpenChange={(o) => (!isBusy || o ? onOpenChange(o) : null)}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-lg flex flex-col p-0"
-      >
+      <SheetContent side="right" className="w-full sm:max-w-lg flex flex-col p-0">
         <SheetHeader className="border-b px-5 py-4">
           <SheetTitle>Generate with Prevema</SheetTitle>
           <SheetDescription>
@@ -353,10 +359,9 @@ export function GenerateWithPrevemaDrawer({
                   <TemplateRow
                     key={t.id}
                     title={t.name}
-                    subtitle={
-                      t.width && t.height ? `${t.width} × ${t.height} px` : undefined
-                    }
+                    subtitle={t.width && t.height ? `${t.width} × ${t.height} px` : undefined}
                     preview={t.previewImage || undefined}
+                    tags={t.partnerType?.map((r) => ({ label: r.name }))}
                     actionLabel="Generate"
                     onAction={() => handleGenerateImage(t)}
                     disabled={isBusy}
@@ -410,10 +415,15 @@ function EmptyState({ message }: { message: string }) {
   )
 }
 
+interface TemplateRowTag {
+  label: string
+}
+
 interface TemplateRowProps {
   title: string
   subtitle?: string
   preview?: string
+  tags?: TemplateRowTag[]
   actionLabel: string
   onAction: () => void
   disabled?: boolean
@@ -424,6 +434,7 @@ function TemplateRow({
   title,
   subtitle,
   preview,
+  tags,
   actionLabel,
   onAction,
   disabled,
@@ -433,11 +444,7 @@ function TemplateRow({
     <div className="flex items-center gap-3 rounded-md border p-3">
       {preview ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={preview}
-          alt=""
-          className="size-12 shrink-0 rounded object-cover bg-muted"
-        />
+        <img src={preview} alt="" className="size-12 shrink-0 rounded object-cover bg-muted" />
       ) : (
         <div className="flex size-12 shrink-0 items-center justify-center rounded bg-muted text-muted-foreground">
           <ImageIcon className="size-5" />
@@ -446,6 +453,15 @@ function TemplateRow({
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{title}</p>
         {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
+        {tags && tags.length > 0 && (
+          <div className="flex flex-wrap gap-1 mt-1.5">
+            {tags.map((tag, i) => (
+              <Badge key={i} variant="secondary" className="text-[10px] px-1.5 py-0">
+                {tag.label}
+              </Badge>
+            ))}
+          </div>
+        )}
       </div>
       <Button size="sm" onClick={onAction} disabled={disabled}>
         {busy ? <Loader2 className="size-4 animate-spin" /> : actionLabel}
@@ -495,11 +511,7 @@ function ProgressBlock({
 
 function ResultBlock({ result }: { result: RunResult }) {
   const Icon =
-    result.kind === 'success'
-      ? CheckCircle2
-      : result.kind === 'partial'
-        ? AlertCircle
-        : XCircle
+    result.kind === 'success' ? CheckCircle2 : result.kind === 'partial' ? AlertCircle : XCircle
   const cls =
     result.kind === 'success'
       ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-900 dark:bg-green-950/20 dark:text-green-200'

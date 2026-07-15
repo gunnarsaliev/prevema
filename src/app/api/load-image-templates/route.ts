@@ -6,7 +6,10 @@ import { getUserOrganizationIds, checkRole } from '@/access/utilities'
 /**
  * GET /api/load-image-templates
  * Fetches user's image templates scoped to their organizations
- * Query params: organization (optional - to filter within user's orgs)
+ * Query params:
+ *  - organization (optional - to filter within user's orgs)
+ *  - participantRoles (optional - comma-separated participant role IDs; only templates matching all of them are returned)
+ *  - partnerTypes (optional - comma-separated partner type IDs; only templates matching all of them are returned)
  */
 export async function GET(req: NextRequest) {
   try {
@@ -33,6 +36,21 @@ export async function GET(req: NextRequest) {
     // Get query parameters
     const { searchParams } = new URL(req.url)
     const organizationFilter = searchParams.get('organization')
+    const participantRolesParam = searchParams.get('participantRoles')
+    const partnerTypesParam = searchParams.get('partnerTypes')
+
+    const participantRoleIds = participantRolesParam
+      ? participantRolesParam
+          .split(',')
+          .map((id) => Number(id))
+          .filter((id) => !Number.isNaN(id))
+      : []
+    const partnerTypeIds = partnerTypesParam
+      ? partnerTypesParam
+          .split(',')
+          .map((id) => Number(id))
+          .filter((id) => !Number.isNaN(id))
+      : []
 
     // Build query - scope to user's organizations
     const where: any = {
@@ -57,6 +75,23 @@ export async function GET(req: NextRequest) {
           equals: filterId,
         }
       }
+    }
+
+    // Apply intersection filtering for participant roles and partner types.
+    // A template must have ALL of the provided role/type IDs in its relationship array.
+    // This naturally hides templates that are not assigned to the requested roles/types.
+    if (participantRoleIds.length > 0) {
+      where.and = [
+        ...(where.and || []),
+        ...participantRoleIds.map((id) => ({ participantRole: { in: [id] } })),
+      ]
+    }
+
+    if (partnerTypeIds.length > 0) {
+      where.and = [
+        ...(where.and || []),
+        ...partnerTypeIds.map((id) => ({ partnerType: { in: [id] } })),
+      ]
     }
 
     // Fetch templates with populated relationships
@@ -94,6 +129,16 @@ export async function GET(req: NextRequest) {
         typeof template.previewImage === 'object' && template.previewImage !== null
           ? (template.previewImage as any).id
           : template.previewImage,
+      participantRole: Array.isArray(template.participantRole)
+        ? template.participantRole.map((role: any) =>
+            typeof role === 'object' && role !== null ? { id: role.id, name: role.name } : role,
+          )
+        : template.participantRole,
+      partnerType: Array.isArray(template.partnerType)
+        ? template.partnerType.map((type: any) =>
+            typeof type === 'object' && type !== null ? { id: type.id, name: type.name } : type,
+          )
+        : template.partnerType,
       createdAt: template.createdAt,
       updatedAt: template.updatedAt,
     }))

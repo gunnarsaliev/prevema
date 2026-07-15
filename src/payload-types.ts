@@ -761,6 +761,134 @@ export interface ImageTemplate {
    * Preview thumbnail of the template
    */
   previewImage?: (number | null) | Media;
+  /**
+   * Restrict this template to specific participant roles (leave empty for all)
+   */
+  participantRole?: (number | ParticipantRole)[] | null;
+  /**
+   * Restrict this template to specific partner types (leave empty for all)
+   */
+  partnerType?: (number | PartnerType)[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "participant-roles".
+ */
+export interface ParticipantRole {
+  id: number;
+  /**
+   * The organization this participant role belongs to
+   */
+  organization: number | Organization;
+  name: string;
+  description?: string | null;
+  isActive?: boolean | null;
+  /**
+   * Select which fields are required in the public registration form
+   */
+  requiredFields?:
+    | (
+        | 'imageUrl'
+        | 'biography'
+        | 'country'
+        | 'phoneNumber'
+        | 'companyLogoUrl'
+        | 'companyName'
+        | 'companyPosition'
+        | 'companyWebsite'
+        | 'socialLinks'
+        | 'presentationTopic'
+        | 'presentationSummary'
+        | 'technicalRequirements'
+      )[]
+    | null;
+  /**
+   * Enable optional fields selection. When enabled, you can mark displayed fields as optional.
+   */
+  showOptionalFields?: boolean | null;
+  /**
+   * Select which fields are optional (shown but not required). Required fields are excluded automatically.
+   */
+  optionalFields?:
+    | (
+        | 'imageUrl'
+        | 'biography'
+        | 'country'
+        | 'phoneNumber'
+        | 'companyLogoUrl'
+        | 'companyName'
+        | 'companyPosition'
+        | 'companyWebsite'
+        | 'socialLinks'
+        | 'presentationTopic'
+        | 'presentationSummary'
+        | 'technicalRequirements'
+      )[]
+    | null;
+  /**
+   * Share this link with people to register as this participant role
+   */
+  publicFormLink?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "partner-types".
+ */
+export interface PartnerType {
+  id: number;
+  /**
+   * The organization this partner type belongs to
+   */
+  organization: number | Organization;
+  name: string;
+  description?: string | null;
+  isActive?: boolean | null;
+  /**
+   * Select which fields are required in the public registration form
+   */
+  requiredFields?:
+    | (
+        | 'companyLogo'
+        | 'companyLogoUrl'
+        | 'companyBanner'
+        | 'companyDescription'
+        | 'companyWebsiteUrl'
+        | 'fieldOfExpertise'
+        | 'email'
+        | 'socialLinks'
+        | 'sponsorshipLevel'
+        | 'additionalNotes'
+      )[]
+    | null;
+  /**
+   * Enable optional fields selection. When enabled, you can mark displayed fields as optional.
+   */
+  showOptionalFields?: boolean | null;
+  /**
+   * Select which fields are optional (shown but not required). Required fields are excluded automatically.
+   */
+  optionalFields?:
+    | (
+        | 'companyLogo'
+        | 'companyLogoUrl'
+        | 'companyBanner'
+        | 'companyDescription'
+        | 'companyWebsiteUrl'
+        | 'fieldOfExpertise'
+        | 'email'
+        | 'socialLinks'
+        | 'sponsorshipLevel'
+        | 'additionalNotes'
+      )[]
+    | null;
+  /**
+   * Share this link with companies to register as this partner type
+   */
+  publicFormLink?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -871,68 +999,6 @@ export interface Participant {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "participant-roles".
- */
-export interface ParticipantRole {
-  id: number;
-  /**
-   * The organization this participant role belongs to
-   */
-  organization: number | Organization;
-  name: string;
-  description?: string | null;
-  isActive?: boolean | null;
-  /**
-   * Select which fields are required in the public registration form
-   */
-  requiredFields?:
-    | (
-        | 'imageUrl'
-        | 'biography'
-        | 'country'
-        | 'phoneNumber'
-        | 'companyLogoUrl'
-        | 'companyName'
-        | 'companyPosition'
-        | 'companyWebsite'
-        | 'socialLinks'
-        | 'presentationTopic'
-        | 'presentationSummary'
-        | 'technicalRequirements'
-      )[]
-    | null;
-  /**
-   * Enable optional fields selection. When enabled, you can mark displayed fields as optional.
-   */
-  showOptionalFields?: boolean | null;
-  /**
-   * Select which fields are optional (shown but not required). Required fields are excluded automatically.
-   */
-  optionalFields?:
-    | (
-        | 'imageUrl'
-        | 'biography'
-        | 'country'
-        | 'phoneNumber'
-        | 'companyLogoUrl'
-        | 'companyName'
-        | 'companyPosition'
-        | 'companyWebsite'
-        | 'socialLinks'
-        | 'presentationTopic'
-        | 'presentationSummary'
-        | 'technicalRequirements'
-      )[]
-    | null;
-  /**
-   * Share this link with people to register as this participant role
-   */
-  publicFormLink?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "partners".
  */
 export interface Partner {
@@ -1011,64 +1077,6 @@ export interface Partner {
    * When the social posts were last generated
    */
   socialPostGeneratedAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "partner-types".
- */
-export interface PartnerType {
-  id: number;
-  /**
-   * The organization this partner type belongs to
-   */
-  organization: number | Organization;
-  name: string;
-  description?: string | null;
-  isActive?: boolean | null;
-  /**
-   * Select which fields are required in the public registration form
-   */
-  requiredFields?:
-    | (
-        | 'companyLogo'
-        | 'companyLogoUrl'
-        | 'companyBanner'
-        | 'companyDescription'
-        | 'companyWebsiteUrl'
-        | 'fieldOfExpertise'
-        | 'email'
-        | 'socialLinks'
-        | 'sponsorshipLevel'
-        | 'additionalNotes'
-      )[]
-    | null;
-  /**
-   * Enable optional fields selection. When enabled, you can mark displayed fields as optional.
-   */
-  showOptionalFields?: boolean | null;
-  /**
-   * Select which fields are optional (shown but not required). Required fields are excluded automatically.
-   */
-  optionalFields?:
-    | (
-        | 'companyLogo'
-        | 'companyLogoUrl'
-        | 'companyBanner'
-        | 'companyDescription'
-        | 'companyWebsiteUrl'
-        | 'fieldOfExpertise'
-        | 'email'
-        | 'socialLinks'
-        | 'sponsorshipLevel'
-        | 'additionalNotes'
-      )[]
-    | null;
-  /**
-   * Share this link with companies to register as this partner type
-   */
-  publicFormLink?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1406,6 +1414,8 @@ export interface ImageTemplatesSelect<T extends boolean = true> {
   backgroundColor?: T;
   elements?: T;
   previewImage?: T;
+  participantRole?: T;
+  partnerType?: T;
   updatedAt?: T;
   createdAt?: T;
 }

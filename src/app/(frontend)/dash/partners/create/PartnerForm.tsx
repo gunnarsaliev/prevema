@@ -165,8 +165,7 @@ export function PartnerForm(props: PartnerFormProps) {
     })
   }
 
-  const cancelHref =
-    props.mode === 'edit' ? `/dash/partners/${props.partnerId}` : '/dash/partners'
+  const cancelHref = props.mode === 'edit' ? `/dash/partners/${props.partnerId}` : '/dash/partners'
 
   return (
     <>
@@ -299,33 +298,56 @@ export function PartnerForm(props: PartnerFormProps) {
             <Field>
               <div className="flex items-baseline justify-between">
                 <Label>Partner type *</Label>
-                <button
-                  type="button"
-                  onClick={() => setTypeDrawerOpen(true)}
-                  className="text-xs font-normal text-indigo-600 hover:underline dark:text-indigo-400"
-                >
-                  + Add new
-                </button>
-              </div>
-              <Controller
-                name="partnerType"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    {...field}
-                    value={field.value ?? ''}
-                    onChange={(e) => field.onChange(Number(e.target.value))}
-                    data-invalid={errors.partnerType ? true : undefined}
+                {partnerTypeOptions.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setTypeDrawerOpen(true)}
+                    className="text-xs font-normal text-indigo-600 hover:underline dark:text-indigo-400"
                   >
-                    <option value="">Select type</option>
-                    {partnerTypeOptions.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </Select>
+                    + Add new
+                  </button>
                 )}
-              />
+              </div>
+              {props.mode === 'create' && partnerTypeOptions.length === 1 ? (
+                <>
+                  <input type="hidden" {...register('partnerType', { valueAsNumber: true })} />
+                  <p className="py-2 text-sm/6 text-zinc-950 dark:text-white">
+                    {partnerTypeOptions[0].name}
+                  </p>
+                </>
+              ) : partnerTypeOptions.length === 0 ? (
+                <p className="py-2 text-sm/6 text-zinc-500 dark:text-zinc-400">
+                  There are no partner types yet.{' '}
+                  <button
+                    type="button"
+                    onClick={() => setTypeDrawerOpen(true)}
+                    className="text-indigo-600 hover:underline dark:text-indigo-400"
+                  >
+                    Create a partner type
+                  </button>
+                  .
+                </p>
+              ) : (
+                <Controller
+                  name="partnerType"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      {...field}
+                      value={field.value ?? ''}
+                      onChange={(e) => field.onChange(Number(e.target.value))}
+                      data-invalid={errors.partnerType ? true : undefined}
+                    >
+                      <option value="">Select type</option>
+                      {partnerTypeOptions.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                />
+              )}
               {errors.partnerType && <ErrorMessage>{errors.partnerType.message}</ErrorMessage>}
             </Field>
 

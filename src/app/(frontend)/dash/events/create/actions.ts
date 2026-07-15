@@ -84,7 +84,7 @@ export async function createEvent(
       return { success: false, message: 'Unauthorized. Please log in.' }
     }
 
-    const eventData: any = { ...validated.data }
+    const eventData: any = { ...validated.data, status: 'open' }
     if (imageId) eventData.image = imageId
 
     await payload.create({

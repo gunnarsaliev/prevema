@@ -3,6 +3,7 @@
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTransition, useState, useRef } from 'react'
+import { HelpCircle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/catalyst/button'
 import { Divider } from '@/components/catalyst/divider'
@@ -12,6 +13,7 @@ import { Input } from '@/components/catalyst/input'
 import { Select } from '@/components/catalyst/select'
 import { Textarea } from '@/components/catalyst/textarea'
 import { Text } from '@/components/catalyst/text'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { eventSchema, type EventFormValues } from '@/lib/schemas/event'
 import { createEvent, updateEvent, uploadEventImage } from './actions'
 
@@ -59,7 +61,7 @@ export function EventForm(props: EventFormProps) {
       ? props.defaultValues
       : {
           name: '',
-          status: 'planning',
+          status: 'open',
           startDate: '',
           endDate: null,
           timezone: null,
@@ -301,16 +303,18 @@ export function EventForm(props: EventFormProps) {
             </Field>
           </div>
 
-          <Field>
-            <Label>Status</Label>
-            <Select {...register('status')} data-invalid={errors.status ? true : undefined}>
-              <option value="planning">Planning</option>
-              <option value="open">Open</option>
-              <option value="closed">Closed</option>
-              <option value="archived">Archived</option>
-            </Select>
-            {errors.status && <ErrorMessage>{errors.status.message}</ErrorMessage>}
-          </Field>
+          {props.mode === 'edit' && (
+            <Field>
+              <Label>Status</Label>
+              <Select {...register('status')} data-invalid={errors.status ? true : undefined}>
+                <option value="planning">Planning</option>
+                <option value="open">Open</option>
+                <option value="closed">Closed</option>
+                <option value="archived">Archived</option>
+              </Select>
+              {errors.status && <ErrorMessage>{errors.status.message}</ErrorMessage>}
+            </Field>
+          )}
 
           <Field>
             <Label>Event type</Label>
@@ -380,50 +384,102 @@ export function EventForm(props: EventFormProps) {
           <Subheading>Context</Subheading>
           <Text>Help attendees understand the purpose and scope of your event.</Text>
         </div>
-        <div className="space-y-6">
-          <Field>
-            <Label>Why</Label>
-            <Textarea
-              {...register('why')}
-              placeholder="Why this event is happening…"
-              rows={2}
-              data-invalid={errors.why ? true : undefined}
-            />
-            {errors.why && <ErrorMessage>{errors.why.message}</ErrorMessage>}
-          </Field>
+        <TooltipProvider>
+          <div className="space-y-6">
+            <Field>
+              <div className="flex items-center gap-1.5">
+                <Label>Why</Label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button type="button" aria-label="Why field help">
+                      <HelpCircle className="size-4 text-zinc-500" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-xs">
+                    Explain the need this event addresses and the outcome you want to achieve.
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+              <Textarea
+                {...register('why')}
+                placeholder="Why this event is happening…"
+                rows={2}
+                data-invalid={errors.why ? true : undefined}
+              />
+              {errors.why && <ErrorMessage>{errors.why.message}</ErrorMessage>}
+            </Field>
 
-          <Field>
-            <Label>What</Label>
-            <Textarea
-              {...register('what')}
-              placeholder="What the event is about…"
-              rows={2}
-              data-invalid={errors.what ? true : undefined}
-            />
-            {errors.what && <ErrorMessage>{errors.what.message}</ErrorMessage>}
-          </Field>
+            <Field>
+              <div className="flex items-center gap-1.5">
+                <Label>What</Label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button type="button" aria-label="What field help">
+                      <HelpCircle className="size-4 text-zinc-500" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-xs">
+                    Describe the main topics, activities, format, or key takeaways for attendees.
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+              <Textarea
+                {...register('what')}
+                placeholder="What the event is about…"
+                rows={2}
+                data-invalid={errors.what ? true : undefined}
+              />
+              {errors.what && <ErrorMessage>{errors.what.message}</ErrorMessage>}
+            </Field>
 
-          <Field>
-            <Label>Where (context)</Label>
-            <Input
-              {...register('where')}
-              placeholder="Venue name, city, or platform…"
-              data-invalid={errors.where ? true : undefined}
-            />
-            {errors.where && <ErrorMessage>{errors.where.message}</ErrorMessage>}
-          </Field>
+            <Field>
+              <div className="flex items-center gap-1.5">
+                <Label>Where (context)</Label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button type="button" aria-label="Where field help">
+                      <HelpCircle className="size-4 text-zinc-500" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-xs">
+                    State the venue and city for an in-person event, or the platform for an online
+                    event.
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+              <Input
+                {...register('where')}
+                placeholder="Venue name, city, or platform…"
+                data-invalid={errors.where ? true : undefined}
+              />
+              {errors.where && <ErrorMessage>{errors.where.message}</ErrorMessage>}
+            </Field>
 
-          <Field>
-            <Label>Who</Label>
-            <Textarea
-              {...register('who')}
-              placeholder="Who should attend…"
-              rows={2}
-              data-invalid={errors.who ? true : undefined}
-            />
-            {errors.who && <ErrorMessage>{errors.who.message}</ErrorMessage>}
-          </Field>
-        </div>
+            <Field>
+              <div className="flex items-center gap-1.5">
+                <Label>Who</Label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button type="button" aria-label="Who field help">
+                      <HelpCircle className="size-4 text-zinc-500" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-xs">
+                    Identify the intended audience, including relevant roles, experience, or
+                    interests.
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+              <Textarea
+                {...register('who')}
+                placeholder="Who should attend…"
+                rows={2}
+                data-invalid={errors.who ? true : undefined}
+              />
+              {errors.who && <ErrorMessage>{errors.who.message}</ErrorMessage>}
+            </Field>
+          </div>
+        </TooltipProvider>
       </section>
 
       <Divider className="my-10" soft />

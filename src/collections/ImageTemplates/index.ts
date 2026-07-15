@@ -302,5 +302,27 @@ export const ImageTemplates: CollectionConfig = {
         description: 'Preview thumbnail of the template',
       },
     },
+    {
+      name: 'participantRole',
+      type: 'relationship',
+      relationTo: 'participant-roles',
+      hasMany: true,
+      required: false,
+      admin: {
+        description: 'Restrict this template to specific participant roles (leave empty for all)',
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'partnerType',
+      type: 'relationship',
+      relationTo: 'partner-types',
+      hasMany: true,
+      required: false,
+      admin: {
+        description: 'Restrict this template to specific partner types (leave empty for all)',
+        position: 'sidebar',
+      },
+    },
   ],
 }

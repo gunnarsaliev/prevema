@@ -8,9 +8,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { COUNTRY_OPTIONS, getCountryDialingCode, getCountryFlag } from '@/lib/countries'
 import Image from 'next/image'
 import React, { useCallback, useMemo, useState } from 'react'
-import { useForm, useFieldArray } from 'react-hook-form'
+import { useForm, useFieldArray, Controller } from 'react-hook-form'
 
 type SocialLink = {
   platform: string
@@ -72,6 +73,7 @@ export const PublicParticipantForm: React.FC<Props> = ({
     control,
     name: 'socialLinks',
   })
+  const [phoneCountryCode, setPhoneCountryCode] = useState('')
 
   const visibleFields = useMemo(
     () => Array.from(new Set([...(requiredFields || []), ...(optionalFields || [])])),
@@ -99,9 +101,16 @@ export const PublicParticipantForm: React.FC<Props> = ({
         // Optional text fields — only append if present and visible
         if (visibleFields.includes('biography') && data.biography)
           fd.append('biography', data.biography)
-        if (visibleFields.includes('country') && data.country) fd.append('country', data.country)
-        if (visibleFields.includes('phoneNumber') && data.phoneNumber)
-          fd.append('phoneNumber', data.phoneNumber)
+        if (
+          (visibleFields.includes('country') || visibleFields.includes('phoneNumber')) &&
+          data.country
+        )
+          fd.append('country', data.country)
+        const localPhoneNumber = data.phoneNumber?.startsWith(phoneCountryCode)
+          ? data.phoneNumber.slice(phoneCountryCode.length).trim()
+          : data.phoneNumber
+        if (visibleFields.includes('phoneNumber') && localPhoneNumber)
+          fd.append('phoneNumber', `${phoneCountryCode} ${localPhoneNumber}`.trim())
         if (visibleFields.includes('companyName') && data.companyName)
           fd.append('companyName', data.companyName)
         if (visibleFields.includes('companyPosition') && data.companyPosition)
@@ -121,8 +130,7 @@ export const PublicParticipantForm: React.FC<Props> = ({
           fd.append('companyLogoUrl', data.companyLogoUrl[0])
 
         // Social links — serialised as JSON
-        const filteredSocialLinks =
-          data.socialLinks?.filter((link) => link.url.trim() !== '') ?? []
+        const filteredSocialLinks = data.socialLinks?.filter((link) => link.url.trim() !== '') ?? []
         if (visibleFields.includes('socialLinks') && filteredSocialLinks.length > 0)
           fd.append('socialLinks', JSON.stringify(filteredSocialLinks))
 
@@ -147,7 +155,7 @@ export const PublicParticipantForm: React.FC<Props> = ({
         window.scrollTo({ top: 0, behavior: 'smooth' })
       }
     },
-    [participantRoleId, selectedEventId, visibleFields],
+    [participantRoleId, selectedEventId, visibleFields, phoneCountryCode],
   )
 
   if (success) {
@@ -300,19 +308,36 @@ export const PublicParticipantForm: React.FC<Props> = ({
       )}
 
       {/* Country */}
-      {visibleFields.includes('country') && (
+      {(visibleFields.includes('country') || visibleFields.includes('phoneNumber')) && (
         <FormItem>
           <Label htmlFor="country" className="mb-2">
             Country {requiredFields.includes('country') && <span className="text-red-500">*</span>}
           </Label>
-          <Input
-            id="country"
-            {...register(
-              'country',
-              requiredFields.includes('country') ? { required: 'Country is required' } : {},
+          <Controller
+            name="country"
+            control={control}
+            rules={
+              requiredFields.includes('country') ? { required: 'Country is required' } : undefined
+            }
+            render={({ field }) => (
+              <select
+                id="country"
+                {...field}
+                value={field.value ?? ''}
+                onChange={(event) => {
+                  field.onChange(event.target.value)
+                  setPhoneCountryCode(getCountryDialingCode(event.target.value))
+                }}
+                className="h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
+              >
+                <option value="">Select country</option>
+                {COUNTRY_OPTIONS.map((country) => (
+                  <option key={country.name} value={country.name}>
+                    {country.name}
+                  </option>
+                ))}
+              </select>
             )}
-            type="text"
-            placeholder="Enter your country"
           />
           {errors.country && <FormError message={errors.country.message} />}
         </FormItem>
@@ -325,17 +350,33 @@ export const PublicParticipantForm: React.FC<Props> = ({
             Phone Number{' '}
             {requiredFields.includes('phoneNumber') && <span className="text-red-500">*</span>}
           </Label>
-          <Input
-            id="phoneNumber"
-            {...register(
-              'phoneNumber',
-              requiredFields.includes('phoneNumber')
-                ? { required: 'Phone number is required' }
-                : {},
-            )}
-            type="tel"
-            placeholder="+1 (555) 123-4567"
-          />
+          <div className="grid grid-cols-3 gap-2">
+            <select
+              value={phoneCountryCode}
+              onChange={(event) => setPhoneCountryCode(event.target.value)}
+              className="col-span-1 h-9 min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
+              aria-label="Country dialing code"
+            >
+              <option value="">Code</option>
+              {COUNTRY_OPTIONS.map((country) => (
+                <option key={country.name} value={country.dialingCode}>
+                  {getCountryFlag(country.isoCode)} {country.dialingCode}
+                </option>
+              ))}
+            </select>
+            <Input
+              id="phoneNumber"
+              {...register(
+                'phoneNumber',
+                requiredFields.includes('phoneNumber')
+                  ? { required: 'Phone number is required' }
+                  : {},
+              )}
+              className="col-span-2"
+              type="tel"
+              placeholder="555 123-4567"
+            />
+          </div>
           {errors.phoneNumber && <FormError message={errors.phoneNumber.message} />}
         </FormItem>
       )}

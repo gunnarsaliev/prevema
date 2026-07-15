@@ -22,6 +22,7 @@ import {
   getRegistrationTimeline,
   getUpcomingEventsAsBookings,
 } from './data'
+import { getTwDashEvents } from './events/data'
 
 export default async function DashboardPage({
   searchParams,
@@ -55,6 +56,7 @@ export default async function DashboardPage({
     upcomingBookings,
     registrationTimeline,
     recentEmailLogs,
+    events,
   ] = await Promise.all([
     getDashboardSummary(userId, organizationIds),
     getRecentParticipants(userId, organizationIds),
@@ -62,6 +64,7 @@ export default async function DashboardPage({
     getUpcomingEventsAsBookings(userId, organizationIds),
     getRegistrationTimeline(userId, organizationIds, 30, from, to),
     getRecentEmailLogs(userId, organizationIds),
+    getTwDashEvents(userId, organizationIds),
   ])
 
   const stats = buildDashboardStats(summary)
@@ -99,11 +102,13 @@ export default async function DashboardPage({
           items={recentParticipants}
           title="Recent Participants"
           viewAllHref="/dash/participants"
+          hasEvents={events.length > 0}
         />
         <RecentPartnersWidget
           items={recentPartners}
           title="Recent Partners"
           viewAllHref="/dash/partners"
+          hasEvents={events.length > 0}
         />
       </div>
 

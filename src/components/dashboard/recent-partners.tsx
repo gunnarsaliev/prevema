@@ -1,7 +1,16 @@
 'use client'
 
 import Link from 'next/link'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   Table,
@@ -17,13 +26,17 @@ interface RecentPartnersWidgetProps {
   items: RecentPartnerItem[]
   title?: string
   viewAllHref?: string
+  hasEvents: boolean
 }
 
 export function RecentPartnersWidget({
   items,
   title = 'Recent Partners',
   viewAllHref = '/dash/partners',
+  hasEvents,
 }: RecentPartnersWidgetProps) {
+  const [noEventsDialogOpen, setNoEventsDialogOpen] = useState(false)
+
   return (
     <div className="flex h-full w-full flex-col rounded-xl border bg-card p-4 sm:p-5">
       <div className="mb-4 flex items-center justify-between gap-3">
@@ -64,9 +77,15 @@ export function RecentPartnersWidget({
             </div>
             <Link
               href="/dash/partners/create"
+              onClick={(event) => {
+                if (!hasEvents) {
+                  event.preventDefault()
+                  setNoEventsDialogOpen(true)
+                }
+              }}
               className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary/80 hover:underline transition-colors"
             >
-              Add your first partner
+              Create new partner
               <svg className="size-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -138,6 +157,24 @@ export function RecentPartnersWidget({
           </Table>
         )}
       </div>
+      <Dialog open={noEventsDialogOpen} onOpenChange={setNoEventsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create an event first</DialogTitle>
+            <DialogDescription>
+              You need to create an event before adding a partner.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setNoEventsDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button asChild>
+              <Link href="/dash/events/create">Create event</Link>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

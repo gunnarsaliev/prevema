@@ -77,7 +77,7 @@ export const Events: CollectionConfig = {
       name: 'status',
       type: 'select',
       options: ['planning', 'open', 'closed', 'archived'],
-      defaultValue: 'planning',
+      defaultValue: 'open',
       admin: {
         position: 'sidebar',
       },

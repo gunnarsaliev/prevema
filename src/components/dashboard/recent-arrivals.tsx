@@ -1,7 +1,16 @@
 'use client'
 
 import Link from 'next/link'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   Table,
@@ -17,13 +26,17 @@ interface RecentArrivalsWidgetProps {
   items: RecentArrivalItem[]
   title?: string
   viewAllHref?: string
+  hasEvents: boolean
 }
 
 export function RecentArrivalsWidget({
   items,
   title = 'Recent Participants',
   viewAllHref,
+  hasEvents,
 }: RecentArrivalsWidgetProps) {
+  const [noEventsDialogOpen, setNoEventsDialogOpen] = useState(false)
+
   return (
     <div className="flex h-full w-full flex-col rounded-xl border bg-card p-4 sm:p-5">
       <div className="mb-4 flex items-center justify-between gap-3">
@@ -61,14 +74,22 @@ export function RecentArrivalsWidget({
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">No participants yet</p>
               <p className="text-xs text-muted-foreground">
-                Create your first event to start adding participants
+                {hasEvents
+                  ? 'Add your first participant to an event'
+                  : 'Create your first event to start adding participants'}
               </p>
             </div>
             <Link
-              href="/dash/events/create"
+              href="/dash/participants/create"
+              onClick={(event) => {
+                if (!hasEvents) {
+                  event.preventDefault()
+                  setNoEventsDialogOpen(true)
+                }
+              }}
               className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary/80 hover:underline transition-colors"
             >
-              Create your first event
+              Create new participant
               <svg className="size-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -144,6 +165,24 @@ export function RecentArrivalsWidget({
           </Table>
         )}
       </div>
+      <Dialog open={noEventsDialogOpen} onOpenChange={setNoEventsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create an event first</DialogTitle>
+            <DialogDescription>
+              You need to create an event before adding a participant.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setNoEventsDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button asChild>
+              <Link href="/dash/events/create">Create event</Link>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

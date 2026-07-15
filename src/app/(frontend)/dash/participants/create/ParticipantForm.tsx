@@ -15,6 +15,7 @@ import { Text } from '@/components/catalyst/text'
 import { participantSchema, type ParticipantFormValues } from '@/lib/schemas/participant'
 import { createParticipant, updateParticipant } from './actions'
 import { CreateParticipantRoleDrawer } from './CreateParticipantRoleDrawer'
+import { COUNTRY_OPTIONS, getCountryDialingCode, getCountryFlag } from '@/lib/countries'
 
 type RoleOption = { id: number; name: string }
 type EventOption = { id: number; name: string }
@@ -35,6 +36,16 @@ type ParticipantFormProps =
       participantRoles: RoleOption[]
       defaultValues: ParticipantFormValues
     }
+
+function getLocalPhoneNumber(
+  phoneNumber: string | null | undefined,
+  country: string | null | undefined,
+) {
+  const dialingCode = getCountryDialingCode(country)
+  return phoneNumber?.startsWith(dialingCode)
+    ? phoneNumber.slice(dialingCode.length).trim()
+    : phoneNumber
+}
 
 function sanitize(data: ParticipantFormValues): ParticipantFormValues {
   return {
@@ -61,7 +72,13 @@ export function ParticipantForm(props: ParticipantFormProps) {
 
   const defaultValues: ParticipantFormValues =
     props.mode === 'edit'
-      ? props.defaultValues
+      ? {
+          ...props.defaultValues,
+          phoneNumber: getLocalPhoneNumber(
+            props.defaultValues.phoneNumber,
+            props.defaultValues.country,
+          ),
+        }
       : {
           name: '',
           email: '',
@@ -82,6 +99,10 @@ export function ParticipantForm(props: ParticipantFormProps) {
           technicalRequirements: null,
         }
 
+  const [phoneCountryCode, setPhoneCountryCode] = useState(() =>
+    getCountryDialingCode(defaultValues.country),
+  )
+
   const {
     register,
     handleSubmit,
@@ -96,7 +117,15 @@ export function ParticipantForm(props: ParticipantFormProps) {
 
   const onSubmit = (data: ParticipantFormValues) => {
     setServerMessage(null)
-    const sanitized = sanitize(data)
+    const localPhoneNumber = data.phoneNumber?.startsWith(phoneCountryCode)
+      ? data.phoneNumber.slice(phoneCountryCode.length).trim()
+      : data.phoneNumber
+    const sanitized = sanitize({
+      ...data,
+      phoneNumber: localPhoneNumber
+        ? `${phoneCountryCode} ${localPhoneNumber}`.trim()
+        : localPhoneNumber,
+    })
 
     startTransition(async () => {
       if (props.mode === 'create') {
@@ -219,35 +248,56 @@ export function ParticipantForm(props: ParticipantFormProps) {
             <Field>
               <div className="flex items-baseline justify-between">
                 <Label>Role *</Label>
-                <button
-                  type="button"
-                  onClick={() => setRoleDrawerOpen(true)}
-                  className="text-xs font-normal text-indigo-600 hover:underline dark:text-indigo-400"
-                >
-                  + Add new
-                </button>
-              </div>
-              <Controller
-                name="participantRole"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    {...field}
-                    value={field.value ?? ''}
-                    onChange={(e) =>
-                      field.onChange(e.target.value ? Number(e.target.value) : undefined)
-                    }
-                    data-invalid={errors.participantRole ? true : undefined}
+                {roles.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setRoleDrawerOpen(true)}
+                    className="text-xs font-normal text-indigo-600 hover:underline dark:text-indigo-400"
                   >
-                    <option value="">Select role</option>
-                    {roles.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name}
-                      </option>
-                    ))}
-                  </Select>
+                    + Add new
+                  </button>
                 )}
-              />
+              </div>
+              {props.mode === 'create' && roles.length === 1 ? (
+                <>
+                  <input type="hidden" {...register('participantRole', { valueAsNumber: true })} />
+                  <p className="py-2 text-sm/6 text-zinc-950 dark:text-white">{roles[0].name}</p>
+                </>
+              ) : roles.length === 0 ? (
+                <p className="py-2 text-sm/6 text-zinc-500 dark:text-zinc-400">
+                  There are no roles yet.{' '}
+                  <button
+                    type="button"
+                    onClick={() => setRoleDrawerOpen(true)}
+                    className="text-indigo-600 hover:underline dark:text-indigo-400"
+                  >
+                    Create a role
+                  </button>
+                  .
+                </p>
+              ) : (
+                <Controller
+                  name="participantRole"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      {...field}
+                      value={field.value ?? ''}
+                      onChange={(e) =>
+                        field.onChange(e.target.value ? Number(e.target.value) : undefined)
+                      }
+                      data-invalid={errors.participantRole ? true : undefined}
+                    >
+                      <option value="">Select role</option>
+                      {roles.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                />
+              )}
               {errors.participantRole && (
                 <ErrorMessage>{errors.participantRole.message}</ErrorMessage>
               )}
@@ -276,23 +326,57 @@ export function ParticipantForm(props: ParticipantFormProps) {
           </div>
           <div className="space-y-6">
             <Field>
-              <Label>Phone number</Label>
-              <Input
-                {...register('phoneNumber')}
-                placeholder="+1 555 000 0000"
-                data-invalid={errors.phoneNumber ? true : undefined}
+              <Label>Country</Label>
+              <Controller
+                name="country"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    {...field}
+                    value={field.value ?? ''}
+                    onChange={(event) => {
+                      field.onChange(event.target.value)
+                      setPhoneCountryCode(getCountryDialingCode(event.target.value))
+                    }}
+                    data-invalid={errors.country ? true : undefined}
+                  >
+                    <option value="">Select country</option>
+                    {COUNTRY_OPTIONS.map((country) => (
+                      <option key={country.name} value={country.name}>
+                        {country.name}
+                      </option>
+                    ))}
+                  </Select>
+                )}
               />
-              {errors.phoneNumber && <ErrorMessage>{errors.phoneNumber.message}</ErrorMessage>}
+              {errors.country && <ErrorMessage>{errors.country.message}</ErrorMessage>}
             </Field>
 
             <Field>
-              <Label>Country</Label>
-              <Input
-                {...register('country')}
-                placeholder="United States"
-                data-invalid={errors.country ? true : undefined}
-              />
-              {errors.country && <ErrorMessage>{errors.country.message}</ErrorMessage>}
+              <Label>Phone number</Label>
+              <div className="grid grid-cols-3 gap-2">
+                <Select
+                  className="w-full"
+                  value={phoneCountryCode}
+                  onChange={(event) => setPhoneCountryCode(event.target.value)}
+                  aria-label="Country dialing code"
+                >
+                  <option value="">Code</option>
+                  {COUNTRY_OPTIONS.map((country) => (
+                    <option key={country.name} value={country.dialingCode}>
+                      {getCountryFlag(country.isoCode)} {country.dialingCode}
+                    </option>
+                  ))}
+                </Select>
+                <Input
+                  {...register('phoneNumber')}
+                  className="col-span-2"
+                  type="tel"
+                  placeholder="555 000 0000"
+                  data-invalid={errors.phoneNumber ? true : undefined}
+                />
+              </div>
+              {errors.phoneNumber && <ErrorMessage>{errors.phoneNumber.message}</ErrorMessage>}
             </Field>
           </div>
         </section>

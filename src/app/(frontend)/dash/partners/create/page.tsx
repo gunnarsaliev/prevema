@@ -56,6 +56,10 @@ export default async function CreatePartnerPage({
   } else {
     const events = await getTwDashEvents(userId, organizationIds)
     allEvents = events.map((e) => ({ id: e.id, name: e.name }))
+
+    if (allEvents.length === 1) {
+      preselectedEvent = allEvents[0]
+    }
   }
 
   const [{ docs: partnerTypes }, { docs: tiers }] = await Promise.all([

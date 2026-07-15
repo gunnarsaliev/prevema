@@ -35,6 +35,14 @@ import { makeColumns } from './columns'
 import type { Participant, Organization } from '@/payload-types'
 import PageHeader from '../components/page-header'
 import { GenerateWithPrevemaDrawer } from './GenerateWithPrevemaDrawer'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 
 interface EventOption {
   id: string
@@ -55,6 +63,7 @@ export function ParticipantsTable({
   const searchParams = useSearchParams()
   const [selected, setSelected] = useState<QuickViewItem | null>(null)
   const [generateOpen, setGenerateOpen] = useState(false)
+  const [noEventsDialogOpen, setNoEventsDialogOpen] = useState(false)
 
   const handleEventChange = useCallback(
     (value: string) => {
@@ -99,6 +108,17 @@ export function ParticipantsTable({
         : String(firstOrg)
   const hasSelection = selectedIds.length > 0
 
+  const selectedParticipantRoleIds = Array.from(
+    new Set(
+      selectedParticipants
+        .map((p) => p.participantRole)
+        .filter((role) => role != null)
+        .map((role) => (typeof role === 'object' ? role.id : role))
+        .filter((id): id is number => id != null)
+        .map((id) => String(id)),
+    ),
+  )
+
   return (
     <>
       <PageHeader
@@ -111,11 +131,36 @@ export function ParticipantsTable({
         }}
         secondaryAction={{
           label: '+ Add New',
-          href: selectedEventId
-            ? `/dash/participants/create?eventId=${selectedEventId}`
-            : '/dash/participants/create',
+          onClick: () => {
+            if (events.length === 0) {
+              setNoEventsDialogOpen(true)
+              return
+            }
+
+            router.push(
+              selectedEventId
+                ? `/dash/participants/create?eventId=${selectedEventId}`
+                : '/dash/participants/create',
+            )
+          },
         }}
       />
+      <Dialog open={noEventsDialogOpen} onOpenChange={setNoEventsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create an event first</DialogTitle>
+            <DialogDescription>
+              You need to create an event before adding a participant.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setNoEventsDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={() => router.push('/dash/events/create')}>Create event</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <div className="mt-8 space-y-4">
         <div className="flex flex-col gap-3 py-2 sm:flex-row sm:flex-wrap sm:items-center">
           {events.length > 0 && (
@@ -218,6 +263,7 @@ export function ParticipantsTable({
         onOpenChange={setGenerateOpen}
         participantIds={selectedIds}
         organizationId={organizationId}
+        participantRoleIds={selectedParticipantRoleIds}
       />
     </>
   )

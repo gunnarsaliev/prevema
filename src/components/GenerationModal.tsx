@@ -88,7 +88,7 @@ interface TemplateWithVariables extends TemplateOption {
 export const GenerationModal: React.FC<GenerationModalProps> = ({
   participantIds,
   onClose,
-  entityType = 'participant'
+  entityType = 'participant',
 }) => {
   const entityLabel = entityType === 'partner' ? 'Partner' : 'Participant'
   const entityLabelPlural = entityType === 'partner' ? 'Partners' : 'Participants'
@@ -131,26 +131,41 @@ export const GenerationModal: React.FC<GenerationModalProps> = ({
     }
   }, [])
 
-  // Fetch templates and participants on mount
+  // Fetch entities first, then load templates matching their roles/types
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true)
       try {
-        // Fetch templates (all templates are now usable for both participants and partners)
-        const templatesResponse = await fetch('/api/load-image-templates', {
-          credentials: 'include',
-        })
-        const templatesData = (await templatesResponse.json()) as {
-          templates: TemplateOption[]
-        }
-
-        // Fetch entities (participants or partners)
+        // Fetch entities (participants or partners) with role/type data
         const entitiesPromises = participantIds.map((id) =>
           fetch(`/api/${entityCollectionSlug}/${id}?depth=2`, {
             credentials: 'include',
           }).then((res) => res.json()),
         )
         const participantsData = await Promise.all(entitiesPromises)
+
+        // Extract unique role/type IDs for strict intersection filtering
+        const roleField = entityType === 'partner' ? 'partnerType' : 'participantRole'
+        const queryParam = entityType === 'partner' ? 'partnerTypes' : 'participantRoles'
+        const roleIds = Array.from(
+          new Set(
+            participantsData
+              .map((entity) => entity[roleField])
+              .filter((role) => role != null)
+              .map((role) => (typeof role === 'object' ? role.id : role))
+              .filter((id) => id != null)
+              .map((id) => String(id)),
+          ),
+        )
+
+        // Fetch templates filtered by the selected roles/types
+        const roleFilter = roleIds.length > 0 ? `?${queryParam}=${roleIds.join(',')}` : ''
+        const templatesResponse = await fetch(`/api/load-image-templates${roleFilter}`, {
+          credentials: 'include',
+        })
+        const templatesData = (await templatesResponse.json()) as {
+          templates: TemplateOption[]
+        }
 
         // Process templates to extract variables and check for missing data
         const processedTemplates = templatesData.templates.map((template: TemplateOption) => {
@@ -239,7 +254,9 @@ export const GenerationModal: React.FC<GenerationModalProps> = ({
 
     // Validate entity IDs are provided
     if (!participantIds || participantIds.length === 0) {
-      setValidationError(`No ${entityLabelPlural.toLowerCase()} selected. Please select at least one ${entityLabel.toLowerCase()}.`)
+      setValidationError(
+        `No ${entityLabelPlural.toLowerCase()} selected. Please select at least one ${entityLabel.toLowerCase()}.`,
+      )
       return
     }
 
@@ -436,9 +453,7 @@ export const GenerationModal: React.FC<GenerationModalProps> = ({
                 <p className="text-sm font-medium text-red-800 dark:text-red-200">
                   Validation Error
                 </p>
-                <p className="text-sm text-red-700 dark:text-red-300 mt-1">
-                  {validationError}
-                </p>
+                <p className="text-sm text-red-700 dark:text-red-300 mt-1">{validationError}</p>
               </div>
             </div>
           )}
@@ -452,7 +467,8 @@ export const GenerationModal: React.FC<GenerationModalProps> = ({
                   No active templates found
                 </p>
                 <p className="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
-                  Please create an active image template for {entityLabelPlural.toLowerCase()} before generating images.
+                  Please create an active image template for {entityLabelPlural.toLowerCase()}{' '}
+                  before generating images.
                 </p>
               </div>
             </div>
@@ -479,9 +495,7 @@ export const GenerationModal: React.FC<GenerationModalProps> = ({
             <div className="space-y-4 p-4 bg-secondary/50 border border-border rounded-lg">
               <div className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                <span className="font-medium text-sm">
-                  Generating images...
-                </span>
+                <span className="font-medium text-sm">Generating images...</span>
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
@@ -556,9 +570,7 @@ export const GenerationModal: React.FC<GenerationModalProps> = ({
                   </>
                 ) : (
                   <>
-                    <p className="font-medium text-red-800 dark:text-red-200">
-                      Generation failed
-                    </p>
+                    <p className="font-medium text-red-800 dark:text-red-200">Generation failed</p>
 
                     {result.errors && result.errors.length > 0 && (
                       <div className="mt-2">
