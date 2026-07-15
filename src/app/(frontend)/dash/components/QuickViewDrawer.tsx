@@ -48,6 +48,7 @@ export interface QuickViewItem {
   fields?: QuickViewField[]
   sections?: QuickViewSection[]
   detailHref: string
+  editHref?: string
 }
 
 interface QuickViewDrawerProps {
@@ -183,7 +184,12 @@ export function QuickViewDrawer({ item, onClose }: QuickViewDrawerProps) {
                             </>
                           )}
 
-                          <div className="mt-auto pt-2">
+                          <div className="mt-auto flex flex-col gap-2 pt-2">
+                            {displayItem.editHref && (
+                              <Button href={displayItem.editHref} className="w-full">
+                                Edit
+                              </Button>
+                            )}
                             <Button href={displayItem.detailHref} className="w-full">
                               <ArrowTopRightOnSquareIcon className="size-4" />
                               View full details

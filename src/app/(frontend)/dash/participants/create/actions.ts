@@ -15,8 +15,53 @@ export type ParticipantActionState = {
   errors?: Partial<Record<keyof ParticipantFormValues, string[]>>
 }
 
+export type UploadImageState =
+  | { success: true; imageId: number }
+  | { success: false; message: string }
+
+export async function uploadParticipantImage(formData: FormData): Promise<UploadImageState> {
+  try {
+    const headers = await getHeaders()
+    const payload = await getPayload({ config: configPromise })
+    const { user } = await payload.auth({ headers })
+    if (!user) return { success: false, message: 'Unauthorized. Please log in.' }
+
+    const file = formData.get('image') as File | null
+    if (!file || file.size === 0) return { success: false, message: 'No file provided.' }
+
+    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg']
+    if (!allowed.includes(file.type)) {
+      return { success: false, message: 'Only JPG, PNG, or WebP images are accepted.' }
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      return { success: false, message: 'Image must be smaller than 5 MB.' }
+    }
+
+    const result = await payload.create({
+      collection: 'media',
+      data: { alt: file.name },
+      file: {
+        data: Buffer.from(await file.arrayBuffer()),
+        name: file.name,
+        mimetype: file.type,
+        size: file.size,
+      },
+      user,
+      overrideAccess: false,
+    })
+
+    const imageId = typeof result.id === 'number' ? result.id : Number(result.id)
+    return { success: true, imageId }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Failed to upload image.'
+    return { success: false, message }
+  }
+}
+
 export async function createParticipant(
   data: ParticipantFormValues,
+  imageId?: number,
 ): Promise<ParticipantActionState> {
   try {
     const validated = participantSchema.safeParse(data)
@@ -36,7 +81,7 @@ export async function createParticipant(
 
     await payload.create({
       collection: 'participants',
-      data: validated.data as any,
+      data: { ...validated.data, imageUrl: imageId ?? validated.data.imageUrl } as any,
       user,
       overrideAccess: false,
     })
@@ -89,6 +134,7 @@ export async function quickCreateParticipantRole(
 export async function updateParticipant(
   participantId: string,
   data: ParticipantFormValues,
+  imageId?: number | null,
 ): Promise<ParticipantActionState> {
   try {
     const validated = participantSchema.safeParse(data)
@@ -109,7 +155,7 @@ export async function updateParticipant(
     await payload.update({
       collection: 'participants',
       id: participantId,
-      data: validated.data as any,
+      data: { ...validated.data, imageUrl: imageId ?? validated.data.imageUrl } as any,
       user,
       overrideAccess: false,
     })

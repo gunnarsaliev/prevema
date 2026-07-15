@@ -2,8 +2,10 @@
 
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useTransition, useState } from 'react'
+import { useTransition, useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { Upload } from 'lucide-react'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/catalyst/button'
 import { Divider } from '@/components/catalyst/divider'
 import { Field, ErrorMessage, Label } from '@/components/catalyst/fieldset'
@@ -13,7 +15,7 @@ import { Select } from '@/components/catalyst/select'
 import { Textarea } from '@/components/catalyst/textarea'
 import { Text } from '@/components/catalyst/text'
 import { participantSchema, type ParticipantFormValues } from '@/lib/schemas/participant'
-import { createParticipant, updateParticipant } from './actions'
+import { createParticipant, updateParticipant, uploadParticipantImage } from './actions'
 import { CreateParticipantRoleDrawer } from './CreateParticipantRoleDrawer'
 import { COUNTRY_OPTIONS, getCountryDialingCode, getCountryFlag } from '@/lib/countries'
 
@@ -27,6 +29,7 @@ type ParticipantFormProps =
       eventName?: string
       events?: EventOption[]
       participantRoles: RoleOption[]
+      imageUrlPreview?: string | null
     }
   | {
       mode: 'edit'
@@ -35,6 +38,7 @@ type ParticipantFormProps =
       eventName: string
       participantRoles: RoleOption[]
       defaultValues: ParticipantFormValues
+      imageUrlPreview?: string | null
     }
 
 function getLocalPhoneNumber(
@@ -69,6 +73,12 @@ export function ParticipantForm(props: ParticipantFormProps) {
   const [serverMessage, setServerMessage] = useState<string | null>(null)
   const [roles, setRoles] = useState<RoleOption[]>(props.participantRoles)
   const [roleDrawerOpen, setRoleDrawerOpen] = useState(false)
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState<string | null>(props.imageUrlPreview ?? null)
+  const [existingImageRemoved, setExistingImageRemoved] = useState(false)
+  const [imageError, setImageError] = useState<string | null>(null)
+  const [imageLoading, setImageLoading] = useState(Boolean(props.imageUrlPreview))
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const defaultValues: ParticipantFormValues =
     props.mode === 'edit'
@@ -115,8 +125,33 @@ export function ParticipantForm(props: ParticipantFormProps) {
     defaultValues,
   })
 
+  useEffect(() => {
+    setImageLoading(Boolean(imagePreview))
+  }, [imagePreview])
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setImageError(null)
+    setImageFile(file)
+    setImagePreview(URL.createObjectURL(file))
+    setExistingImageRemoved(false)
+    e.target.value = ''
+  }
+
+  const removeImage = () => {
+    setImageFile(null)
+    setImagePreview(null)
+    setExistingImageRemoved(true)
+    setImageError(null)
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
+
   const onSubmit = (data: ParticipantFormValues) => {
     setServerMessage(null)
+    setImageError(null)
     const localPhoneNumber = data.phoneNumber?.startsWith(phoneCountryCode)
       ? data.phoneNumber.slice(phoneCountryCode.length).trim()
       : data.phoneNumber
@@ -128,8 +163,23 @@ export function ParticipantForm(props: ParticipantFormProps) {
     })
 
     startTransition(async () => {
+      let imageId: number | null | undefined = undefined
+
+      if (imageFile) {
+        const fd = new FormData()
+        fd.set('image', imageFile)
+        const uploadResult = await uploadParticipantImage(fd)
+        if (!uploadResult.success) {
+          setImageError(uploadResult.message)
+          return
+        }
+        imageId = uploadResult.imageId
+      } else if (props.mode === 'edit' && existingImageRemoved) {
+        imageId = null
+      }
+
       if (props.mode === 'create') {
-        const result = await createParticipant(sanitized)
+        const result = await createParticipant(sanitized, imageId ?? undefined)
         if (!result.success) {
           if (result.errors) {
             Object.entries(result.errors).forEach(([field, messages]) => {
@@ -142,7 +192,7 @@ export function ParticipantForm(props: ParticipantFormProps) {
           setServerMessage(result.message ?? 'Something went wrong. Please try again.')
         }
       } else {
-        const result = await updateParticipant(props.participantId, sanitized)
+        const result = await updateParticipant(props.participantId, sanitized, imageId)
         if (!result.success) {
           if (result.errors) {
             Object.entries(result.errors).forEach(([field, messages]) => {
@@ -313,6 +363,70 @@ export function ParticipantForm(props: ParticipantFormProps) {
               </Select>
               {errors.status && <ErrorMessage>{errors.status.message}</ErrorMessage>}
             </Field>
+          </div>
+        </section>
+
+        <Divider className="my-10" soft />
+
+        {/* Profile */}
+        <section className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+          <div className="space-y-1">
+            <Subheading>Profile</Subheading>
+            <Text>Upload a profile image for this participant. JPG, PNG or WebP · Max 5 MB.</Text>
+          </div>
+          <div>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isPending}
+              className="group relative flex size-32 aspect-square items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-muted-foreground/25 bg-muted/50 text-muted-foreground transition-colors hover:border-muted-foreground/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 disabled:pointer-events-none"
+              aria-label={imagePreview ? 'Change profile image' : 'Upload profile image'}
+            >
+              {imagePreview ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imagePreview}
+                    alt="Profile preview"
+                    className="absolute inset-0 h-full w-full object-cover"
+                    onLoad={() => setImageLoading(false)}
+                    onError={() => setImageLoading(false)}
+                  />
+                  {imageLoading && (
+                    <Skeleton className="absolute inset-0 z-10 size-full rounded-full" />
+                  )}
+                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/0 text-white opacity-0 transition-opacity group-hover:bg-black/40 group-hover:opacity-100">
+                    <Upload className="size-8" />
+                  </span>
+                </>
+              ) : (
+                <span className="flex flex-col items-center gap-1 p-4">
+                  <Upload className="size-8" />
+                  <span className="text-xs font-medium">Upload</span>
+                </span>
+              )}
+            </button>
+            {imagePreview && (
+              <Button
+                type="button"
+                plain
+                onClick={removeImage}
+                disabled={isPending}
+                className="mt-3 block"
+              >
+                Remove image
+              </Button>
+            )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={handleImageChange}
+            />
+            {imageError && (
+              <p className="mt-2 text-sm text-red-600 dark:text-red-400">{imageError}</p>
+            )}
           </div>
         </section>
 

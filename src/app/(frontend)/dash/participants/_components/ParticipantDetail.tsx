@@ -8,7 +8,12 @@ import {
   DescriptionTerm,
   DescriptionDetails,
 } from '@/components/catalyst/description-list'
-import { EnvelopeIcon, GlobeAltIcon, BuildingOfficeIcon, PhoneIcon } from '@heroicons/react/16/solid'
+import {
+  EnvelopeIcon,
+  GlobeAltIcon,
+  BuildingOfficeIcon,
+  PhoneIcon,
+} from '@heroicons/react/16/solid'
 import { EmailHistorySection } from '@/components/EmailHistorySection'
 import type { Media, Event } from '@/payload-types'
 
@@ -66,7 +71,7 @@ export async function ParticipantDetail({
             <img
               src={avatarUrl}
               alt={participant.name}
-              className="size-20 rounded-xl object-cover"
+              className="aspect-square size-20 rounded-full object-cover"
             />
           )}
           <div className="min-w-0 flex-1">
@@ -78,6 +83,13 @@ export async function ParticipantDetail({
                 </Badge>
               )}
               {roleName && <Badge color="zinc">{roleName}</Badge>}
+              <Button
+                outline
+                href={`/dash/participants/${participant.id}/edit`}
+                className="ml-auto"
+              >
+                Edit
+              </Button>
             </div>
 
             <div className="mt-2.5 flex flex-wrap gap-x-8 gap-y-3 py-1.5">
