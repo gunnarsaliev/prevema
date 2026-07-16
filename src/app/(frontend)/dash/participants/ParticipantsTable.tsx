@@ -123,13 +123,17 @@ export function ParticipantsTable({
     <>
       <PageHeader
         title="All Participants"
-        primaryAction={{
+        moreMenu={[
+          { label: 'Partner Types', href: '/dash/partner-types' },
+          { label: 'Participant Roles', href: '/dash/participant-roles' },
+        ]}
+        rainbowAction={{
           label: 'Generate with Prevema',
           onClick: () => setGenerateOpen(true),
           disabled: !hasSelection,
           tooltip: !hasSelection ? 'Select participants first to generate with Prevema' : undefined,
         }}
-        secondaryAction={{
+        newAction={{
           label: '+ Add New',
           onClick: () => {
             if (events.length === 0) {
@@ -144,6 +148,42 @@ export function ParticipantsTable({
             )
           },
         }}
+        toolbar={
+          <div className="flex flex-col gap-3 py-2 sm:flex-row sm:flex-wrap sm:items-center">
+            {events.length > 0 && (
+              <Select value={selectedEventId ?? 'all'} onValueChange={handleEventChange}>
+                <SelectTrigger className="w-full sm:w-52">
+                  <SelectValue placeholder="All events" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All events</SelectItem>
+                  {events.map((e) => (
+                    <SelectItem key={e.id} value={e.id}>
+                      {e.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            <Input
+              placeholder="Filter by name…"
+              value={(table.getColumn('name')?.getFilterValue() as string) ?? ''}
+              onChange={(e) => table.getColumn('name')?.setFilterValue(e.target.value)}
+              className="w-full sm:max-w-xs"
+            />
+            <Input
+              placeholder="Filter by email…"
+              value={(table.getColumn('email')?.getFilterValue() as string) ?? ''}
+              onChange={(e) => table.getColumn('email')?.setFilterValue(e.target.value)}
+              className="w-full sm:max-w-xs"
+            />
+            <span className="text-sm text-muted-foreground sm:ml-auto">
+              {table.getFilteredSelectedRowModel().rows.length > 0
+                ? `${table.getFilteredSelectedRowModel().rows.length} of ${table.getFilteredRowModel().rows.length} selected`
+                : `${table.getFilteredRowModel().rows.length} participant${table.getFilteredRowModel().rows.length !== 1 ? 's' : ''}`}
+            </span>
+          </div>
+        }
       />
       <Dialog open={noEventsDialogOpen} onOpenChange={setNoEventsDialogOpen}>
         <DialogContent>
@@ -162,41 +202,6 @@ export function ParticipantsTable({
         </DialogContent>
       </Dialog>
       <div className="mt-8 space-y-4">
-        <div className="flex flex-col gap-3 py-2 sm:flex-row sm:flex-wrap sm:items-center">
-          {events.length > 0 && (
-            <Select value={selectedEventId ?? 'all'} onValueChange={handleEventChange}>
-              <SelectTrigger className="w-full sm:w-52">
-                <SelectValue placeholder="All events" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All events</SelectItem>
-                {events.map((e) => (
-                  <SelectItem key={e.id} value={e.id}>
-                    {e.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          <Input
-            placeholder="Filter by name…"
-            value={(table.getColumn('name')?.getFilterValue() as string) ?? ''}
-            onChange={(e) => table.getColumn('name')?.setFilterValue(e.target.value)}
-            className="w-full sm:max-w-xs"
-          />
-          <Input
-            placeholder="Filter by email…"
-            value={(table.getColumn('email')?.getFilterValue() as string) ?? ''}
-            onChange={(e) => table.getColumn('email')?.setFilterValue(e.target.value)}
-            className="w-full sm:max-w-xs"
-          />
-          <span className="text-sm text-muted-foreground sm:ml-auto">
-            {table.getFilteredSelectedRowModel().rows.length > 0
-              ? `${table.getFilteredSelectedRowModel().rows.length} of ${table.getFilteredRowModel().rows.length} selected`
-              : `${table.getFilteredRowModel().rows.length} participant${table.getFilteredRowModel().rows.length !== 1 ? 's' : ''}`}
-          </span>
-        </div>
-
         <div className="overflow-hidden rounded-md border">
           <Table>
             <TableHeader>
