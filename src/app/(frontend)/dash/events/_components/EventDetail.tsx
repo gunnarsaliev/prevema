@@ -17,6 +17,7 @@ import type { Media } from '@/payload-types'
 import { getTwDashEvent } from '../data'
 import { getTwDashParticipants } from '../../participants/data'
 import { getTwDashPartners } from '../../partners/data'
+import { getCachedParticipantRoles, getCachedPartnerTypes } from '@/lib/cached-queries'
 
 const STATUS_COLOR: Record<string, 'zinc' | 'lime' | 'red' | 'blue'> = {
   planning: 'zinc',
@@ -46,9 +47,11 @@ export async function EventDetail({
   const event = await getTwDashEvent(eventId, userId)
   if (!event) notFound()
 
-  const [participants, partners] = await Promise.all([
+  const [participants, partners, participantRoles, partnerTypes] = await Promise.all([
     getTwDashParticipants(userId, organizationIds, eventId),
     getTwDashPartners(userId, organizationIds, eventId),
+    getCachedParticipantRoles(organizationIds, eventId),
+    getCachedPartnerTypes(organizationIds, eventId),
   ])
 
   const imgUrl =
@@ -220,6 +223,34 @@ export async function EventDetail({
               </AvatarGroup>
               <a
                 href={`/dash/events/${eventId}/partners`}
+                className="text-sm text-zinc-500 hover:text-zinc-900 hover:underline underline-offset-4 dark:hover:text-white"
+              >
+                View all
+              </a>
+            </div>
+          </DescriptionDetails>
+          <DescriptionTerm>Participant Roles</DescriptionTerm>
+          <DescriptionDetails>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-base/6 text-zinc-950 sm:text-sm/6 dark:text-white">
+                {participantRoles.length} role{participantRoles.length !== 1 ? 's' : ''}
+              </span>
+              <a
+                href={`/dash/events/${eventId}/participant-roles`}
+                className="text-sm text-zinc-500 hover:text-zinc-900 hover:underline underline-offset-4 dark:hover:text-white"
+              >
+                View all
+              </a>
+            </div>
+          </DescriptionDetails>
+          <DescriptionTerm>Partner Types</DescriptionTerm>
+          <DescriptionDetails>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-base/6 text-zinc-950 sm:text-sm/6 dark:text-white">
+                {partnerTypes.length} type{partnerTypes.length !== 1 ? 's' : ''}
+              </span>
+              <a
+                href={`/dash/events/${eventId}/partner-types`}
                 className="text-sm text-zinc-500 hover:text-zinc-900 hover:underline underline-offset-4 dark:hover:text-white"
               >
                 View all
