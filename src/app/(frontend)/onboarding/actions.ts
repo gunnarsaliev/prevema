@@ -839,6 +839,7 @@ export async function getOnboardingEventAction(eventId: number): Promise<
  */
 export async function createParticipantRoleAction(
   organizationId: number,
+  eventId: number,
   formData: FormData,
 ): Promise<OnboardingActionState<{ id: number; name: string; publicFormLink: string }>> {
   try {
@@ -879,6 +880,7 @@ export async function createParticipantRoleAction(
 
     const rawData = {
       organization: organizationId,
+      event: eventId,
       name: formData.get('name'),
       description: formData.get('description') || null,
       requiredFields: formData.getAll('requiredFields'),
@@ -940,6 +942,7 @@ export async function createParticipantRoleAction(
  */
 export async function createPartnerTypeAction(
   organizationId: number,
+  eventId: number,
   formData: FormData,
 ): Promise<OnboardingActionState<{ id: number; name: string; publicFormLink: string }>> {
   try {
@@ -980,6 +983,7 @@ export async function createPartnerTypeAction(
 
     const rawData = {
       organization: organizationId,
+      event: eventId,
       name: formData.get('name'),
       description: formData.get('description') || null,
       requiredFields: formData.getAll('requiredFields'),
@@ -1358,9 +1362,7 @@ export async function getParticipantRolesAction(
     const participantRoles = await payload.find({
       collection: 'participant-roles',
       where: {
-        organization: {
-          equals: organizationId,
-        },
+        and: [{ organization: { equals: organizationId } }, { event: { equals: eventId } }],
       },
       user,
       overrideAccess: true,
@@ -1440,9 +1442,7 @@ export async function getPartnerTypesAction(
     const partnerTypes = await payload.find({
       collection: 'partner-types',
       where: {
-        organization: {
-          equals: organizationId,
-        },
+        and: [{ organization: { equals: organizationId } }, { event: { equals: eventId } }],
       },
       user,
       overrideAccess: true,

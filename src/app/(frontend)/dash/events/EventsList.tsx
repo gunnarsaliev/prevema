@@ -1,16 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Badge } from '@/components/catalyst/badge'
 import { Button } from '@/components/catalyst/button'
 import { Divider } from '@/components/catalyst/divider'
-import {
-  Dropdown,
-  DropdownButton,
-  DropdownItem,
-  DropdownMenu,
-} from '@/components/catalyst/dropdown'
 import { Alert, AlertActions, AlertDescription, AlertTitle } from '@/components/catalyst/alert'
 import {
   EllipsisVerticalIcon,
@@ -112,6 +107,7 @@ function eventToItem(event: CatalystEvent): QuickViewItem {
     fields,
     sections,
     detailHref: event.url,
+    editHref: `/dash/events/${event.id}/edit`,
   }
 }
 
@@ -128,6 +124,7 @@ export function EventsList({ events }: { events: CatalystEvent[] }) {
     setDeleting(false)
     if (result.success) {
       setToDelete(null)
+      setSelected(null)
       router.refresh()
     }
   }
@@ -152,13 +149,12 @@ export function EventsList({ events }: { events: CatalystEvent[] }) {
                 </div>
                 <div className="space-y-1.5">
                   <div className="text-base/6 font-semibold">
-                    <button
-                      type="button"
-                      onClick={() => setSelected(eventToItem(event))}
+                    <Link
+                      href={event.url}
                       className="text-left hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 rounded"
                     >
                       {event.name}
-                    </button>
+                    </Link>
                   </div>
                   <div className="text-xs/6 text-zinc-500">
                     {event.date}
@@ -186,26 +182,27 @@ export function EventsList({ events }: { events: CatalystEvent[] }) {
                 >
                   {event.status.charAt(0).toUpperCase() + event.status.slice(1)}
                 </Badge>
-                <Dropdown>
-                  <DropdownButton plain aria-label="More options">
-                    <EllipsisVerticalIcon />
-                  </DropdownButton>
-                  <DropdownMenu anchor="bottom end">
-                    <DropdownItem href={event.url}>View</DropdownItem>
-                    <DropdownItem onClick={() => setSelected(eventToItem(event))}>
-                      Preview
-                    </DropdownItem>
-                    <DropdownItem href={`/dash/events/${event.id}/edit`}>Edit</DropdownItem>
-                    <DropdownItem onClick={() => setToDelete(event)}>Delete</DropdownItem>
-                  </DropdownMenu>
-                </Dropdown>
+                <Button
+                  plain
+                  onClick={() => setSelected(eventToItem(event))}
+                  aria-label={`Preview ${event.name}`}
+                >
+                  <EllipsisVerticalIcon />
+                </Button>
               </div>
             </div>
           </li>
         ))}
       </ul>
 
-      <QuickViewDrawer item={selected} onClose={() => setSelected(null)} />
+      <QuickViewDrawer
+        item={selected}
+        onClose={() => setSelected(null)}
+        onDelete={(id) => {
+          const event = events.find((e) => String(e.id) === String(id))
+          if (event) setToDelete(event)
+        }}
+      />
 
       <Alert open={toDelete !== null} onClose={() => setToDelete(null)}>
         <AlertTitle>Delete event?</AlertTitle>

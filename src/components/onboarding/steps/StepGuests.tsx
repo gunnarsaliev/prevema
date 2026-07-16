@@ -130,7 +130,11 @@ const GuestTypeRow = ({ type, pendingDeletion, onRemove }: GuestTypeRowProps) =>
             aria-label="Copy link"
             title={copied ? 'Copied!' : 'Copy link'}
           >
-            {copied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-green-600" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
           </button>
         )}
         <button
@@ -232,7 +236,7 @@ export const StepGuests = ({
     formData.append('name', participantName)
     participantFields.forEach((field) => formData.append('requiredFields', field))
 
-    const result = await createParticipantRoleAction(organizationId, formData)
+    const result = await createParticipantRoleAction(organizationId, eventId, formData)
 
     if (result.success && result.data) {
       setParticipantRoles((prev) => [...prev, result.data as GuestType])
@@ -258,7 +262,7 @@ export const StepGuests = ({
     formData.append('name', partnerName)
     partnerFields.forEach((field) => formData.append('requiredFields', field))
 
-    const result = await createPartnerTypeAction(organizationId, formData)
+    const result = await createPartnerTypeAction(organizationId, eventId, formData)
 
     if (result.success && result.data) {
       setPartnerTypes((prev) => [...prev, result.data as GuestType])
@@ -326,9 +330,7 @@ export const StepGuests = ({
             </div>
             <div>
               <h3 className="font-semibold text-foreground text-sm">Participant Roles</h3>
-              <p className="text-xs text-muted-foreground">
-                Speakers, attendees, presenters, etc.
-              </p>
+              <p className="text-xs text-muted-foreground">Speakers, attendees, presenters, etc.</p>
             </div>
           </div>
 
@@ -410,9 +412,7 @@ export const StepGuests = ({
             </div>
             <div>
               <h3 className="font-semibold text-foreground text-sm">Partner Types</h3>
-              <p className="text-xs text-muted-foreground">
-                Sponsors, exhibitors, vendors, etc.
-              </p>
+              <p className="text-xs text-muted-foreground">Sponsors, exhibitors, vendors, etc.</p>
             </div>
           </div>
 

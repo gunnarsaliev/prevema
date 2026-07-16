@@ -84,11 +84,7 @@ export default async function EditParticipantPage({ params }: { params: Promise<
   const organizationIds = await getCachedUserOrgIds(userId)
   if (organizationIds.length === 0) notFound()
 
-  const [participant, participantRoles] = await Promise.all([
-    getTwDashParticipant(id, userId),
-    getCachedParticipantRoles(organizationIds),
-  ])
-
+  const participant = await getTwDashParticipant(id, userId)
   if (!participant) notFound()
 
   const eventId = relationId(participant.event)
@@ -98,6 +94,8 @@ export default async function EditParticipantPage({ params }: { params: Promise<
       : null
 
   if (!eventId || !eventName) notFound()
+
+  const participantRoles = await getCachedParticipantRoles(organizationIds, eventId)
 
   return (
     <>

@@ -66,16 +66,16 @@ export default async function EditPartnerPage({ params }: { params: Promise<{ id
       : String(eventId)
 
   const existingLogoUrl =
-    partner.companyLogo &&
-    typeof partner.companyLogo === 'object' &&
-    'url' in partner.companyLogo
-      ? (partner.companyLogo as { url?: string | null }).url ?? null
+    partner.companyLogo && typeof partner.companyLogo === 'object' && 'url' in partner.companyLogo
+      ? ((partner.companyLogo as { url?: string | null }).url ?? null)
       : null
 
   const [{ docs: partnerTypes }, { docs: tiers }] = await Promise.all([
     payload.find({
       collection: 'partner-types',
-      where: { organization: { in: organizationIds } },
+      where: {
+        and: [{ organization: { in: organizationIds } }, { event: { equals: eventId } }],
+      },
       depth: 0,
       limit: 200,
       select: { name: true },
@@ -106,17 +106,17 @@ export default async function EditPartnerPage({ params }: { params: Promise<{ id
     companyLogo:
       partner.companyLogo && typeof partner.companyLogo === 'object'
         ? (partner.companyLogo as { id: number }).id
-        : (partner.companyLogo as number | null | undefined) ?? null,
+        : ((partner.companyLogo as number | null | undefined) ?? null),
     companyLogoUrl: partner.companyLogoUrl ?? null,
     companyBanner:
       partner.companyBanner && typeof partner.companyBanner === 'object'
         ? (partner.companyBanner as { id: number }).id
-        : (partner.companyBanner as number | null | undefined) ?? null,
+        : ((partner.companyBanner as number | null | undefined) ?? null),
     companyDescription: partner.companyDescription ?? null,
     tier:
       partner.tier && typeof partner.tier === 'object'
         ? (partner.tier as { id: number }).id
-        : (partner.tier as number | null | undefined) ?? null,
+        : ((partner.tier as number | null | undefined) ?? null),
     sponsorshipLevel: partner.sponsorshipLevel ?? null,
     status: partner.status ?? 'default',
     additionalNotes: partner.additionalNotes ?? null,

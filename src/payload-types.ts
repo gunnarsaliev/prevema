@@ -782,6 +782,10 @@ export interface ParticipantRole {
    * The organization this participant role belongs to
    */
   organization: number | Organization;
+  /**
+   * The event this participant role belongs to
+   */
+  event?: (number | null) | Event;
   name: string;
   description?: string | null;
   isActive?: boolean | null;
@@ -844,6 +848,10 @@ export interface PartnerType {
    * The organization this partner type belongs to
    */
   organization: number | Organization;
+  /**
+   * The event this partner type belongs to
+   */
+  event?: (number | null) | Event;
   name: string;
   description?: string | null;
   isActive?: boolean | null;
@@ -1480,6 +1488,7 @@ export interface ParticipantsSelect<T extends boolean = true> {
  */
 export interface ParticipantRolesSelect<T extends boolean = true> {
   organization?: T;
+  event?: T;
   name?: T;
   description?: T;
   isActive?: T;
@@ -1548,6 +1557,7 @@ export interface PartnerTiersSelect<T extends boolean = true> {
  */
 export interface PartnerTypesSelect<T extends boolean = true> {
   organization?: T;
+  event?: T;
   name?: T;
   description?: T;
   isActive?: T;

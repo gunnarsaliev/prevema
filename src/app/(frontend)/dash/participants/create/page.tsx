@@ -61,7 +61,7 @@ export default async function CreateParticipantPage({
     }
   }
 
-  const participantRoles = await getCachedParticipantRoles(organizationIds)
+  const participantRoles = await getCachedParticipantRoles(organizationIds, preselectedEvent?.id)
 
   return (
     <>

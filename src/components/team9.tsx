@@ -1,6 +1,6 @@
 'use client'
 
-import { MoreHorizontal, SearchIcon } from 'lucide-react'
+import { ExternalLink, MoreHorizontal, Plus, SearchIcon, Share2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { QuickViewDrawer } from '@/app/(frontend)/dash/components/QuickViewDrawer'
@@ -241,6 +241,7 @@ interface Team9Props {
   headerAction?: React.ReactNode
   className?: string
   organizationId?: string | null
+  eventId?: string
 }
 
 const Team9 = ({
@@ -251,6 +252,7 @@ const Team9 = ({
   headerAction,
   className,
   organizationId,
+  eventId,
 }: Team9Props) => {
   const [selectedCategory, setSelectedCategory] = useState<string>(categories[0] ?? '')
   const [searchQuery, setSearchQuery] = useState('')
@@ -301,7 +303,7 @@ const Team9 = ({
   })
 
   return (
-    <section className={cn('py-32', className)}>
+    <section className={cn('pt-12 pb-32', className)}>
       <div className="container">
         <div className="flex flex-col gap-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -374,7 +376,62 @@ const Team9 = ({
               </Button>
             </div>
           </div>
+          <div className="mt-6 flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">
+              {filteredMembers.length} {selectedCategory || 'participants'}
+            </span>
+            {selectedRoleId != null && (
+              <div className="flex items-center gap-3">
+                <a
+                  href={`/participant-register/${selectedRoleId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-primary hover:underline"
+                >
+                  Public form
+                  <ExternalLink className="size-3.5" />
+                </a>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const url = `${window.location.origin}/participant-register/${selectedRoleId}`
+                    if (navigator.share) {
+                      try {
+                        await navigator.share({ url })
+                      } catch {
+                        // ignore share cancellation / errors
+                      }
+                    } else if (navigator.clipboard) {
+                      await navigator.clipboard.writeText(url)
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 text-primary hover:underline"
+                >
+                  <Share2 className="size-3.5" />
+                  Share
+                </button>
+              </div>
+            )}
+          </div>
           <div className="mt-9 grid gap-8 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <a
+              key="add-participant"
+              href={
+                eventId
+                  ? `/dash/participants/create?eventId=${eventId}`
+                  : '/dash/participants/create'
+              }
+              className="relative flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-background p-7 text-center transition-colors hover:bg-accent/50"
+            >
+              <div className="flex size-28 items-center justify-center rounded-full border border-border bg-muted">
+                <Plus className="size-10 text-muted-foreground" />
+              </div>
+              <div className="mt-6">
+                <p className="text-xl font-medium text-primary">
+                  Add new {selectedCategory || 'participant'}
+                </p>
+              </div>
+            </a>
             {filteredMembers.map((member, idx) => (
               <div
                 key={idx}

@@ -1,12 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/catalyst/button'
 import { Field, Label, ErrorMessage } from '@/components/catalyst/fieldset'
 import { Input } from '@/components/catalyst/input'
@@ -66,7 +61,12 @@ export function CreateOptionDrawer({
   }
 
   return (
-    <Sheet open={open} onOpenChange={(v) => { if (!v) handleClose() }}>
+    <Sheet
+      open={open}
+      onOpenChange={(v) => {
+        if (!v) handleClose()
+      }}
+    >
       <SheetContent side="right" className="flex flex-col sm:max-w-sm">
         <SheetHeader className="px-6 pt-6">
           <SheetTitle>{title}</SheetTitle>

@@ -56,6 +56,14 @@ export const PartnerTypes: CollectionConfig = {
       },
     },
     {
+      name: 'event',
+      type: 'relationship',
+      relationTo: 'events',
+      admin: {
+        description: 'The event this partner type belongs to',
+      },
+    },
+    {
       name: 'name',
       type: 'text',
       required: true,

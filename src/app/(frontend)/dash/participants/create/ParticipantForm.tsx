@@ -1,6 +1,6 @@
 'use client'
 
-import { useForm, Controller } from 'react-hook-form'
+import { useForm, Controller, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTransition, useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
@@ -124,6 +124,8 @@ export function ParticipantForm(props: ParticipantFormProps) {
     resolver: zodResolver(participantSchema),
     defaultValues,
   })
+
+  const selectedEventId = useWatch({ control, name: 'event' })
 
   useEffect(() => {
     setImageLoading(Boolean(imagePreview))
@@ -649,6 +651,7 @@ export function ParticipantForm(props: ParticipantFormProps) {
         </div>
       </form>
       <CreateParticipantRoleDrawer
+        eventId={selectedEventId}
         open={roleDrawerOpen}
         onOpenChange={setRoleDrawerOpen}
         onCreated={(item) => {

@@ -65,7 +65,12 @@ export default async function CreatePartnerPage({
   const [{ docs: partnerTypes }, { docs: tiers }] = await Promise.all([
     payload.find({
       collection: 'partner-types',
-      where: { organization: { in: organizationIds } },
+      where: {
+        and: [
+          { organization: { in: organizationIds } },
+          ...(preselectedEvent ? [{ event: { equals: preselectedEvent.id } }] : []),
+        ],
+      },
       depth: 0,
       limit: 200,
       select: { name: true },

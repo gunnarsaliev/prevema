@@ -103,6 +103,7 @@ export async function updatePartner(
 }
 
 type QuickCreatePartnerTypeData = {
+  event?: number
   name: string
   requiredFields?: string[]
   showOptionalFields?: boolean

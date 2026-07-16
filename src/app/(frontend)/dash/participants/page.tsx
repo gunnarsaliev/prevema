@@ -197,7 +197,8 @@ export default async function AllParticipantsPage({
       categories={categories}
       members={members}
       organizationId={organizationIds[0] != null ? String(organizationIds[0]) : null}
-      headerAction={<ParticipantsPageActions eventId={eventId} />}
+      eventId={eventId}
+      headerAction={<ParticipantsPageActions />}
     />
   )
 }

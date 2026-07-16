@@ -28,12 +28,13 @@ const drawerSchema = z.object({
 type DrawerValues = z.infer<typeof drawerSchema>
 
 interface Props {
+  eventId?: number
   open: boolean
   onOpenChange: (open: boolean) => void
   onCreated: (item: CreatedOption) => void
 }
 
-export function CreatePartnerTypeDrawer({ open, onOpenChange, onCreated }: Props) {
+export function CreatePartnerTypeDrawer({ eventId, open, onOpenChange, onCreated }: Props) {
   const {
     handleSubmit,
     control,
@@ -55,7 +56,7 @@ export function CreatePartnerTypeDrawer({ open, onOpenChange, onCreated }: Props
   }
 
   const onSubmit = async (values: DrawerValues) => {
-    const result = await quickCreatePartnerType(values)
+    const result = await quickCreatePartnerType({ ...values, event: eventId })
     if (result.success) {
       onCreated(result.item)
       reset()

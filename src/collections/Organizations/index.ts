@@ -179,6 +179,7 @@ export const Organizations: CollectionConfig = {
                 },
               },
               limit: 1000,
+              req,
             })
 
             if (docs.docs.length > 0) {
@@ -187,6 +188,7 @@ export const Organizations: CollectionConfig = {
                   collection: collectionSlug as any,
                   id: doc.id,
                   overrideAccess: true,
+                  req,
                 })
               }
               console.log(`  ✅ Deleted ${docs.docs.length} ${label}`)
@@ -203,6 +205,7 @@ export const Organizations: CollectionConfig = {
                 },
               },
               limit: 1000,
+              req,
             })
 
             if (members.docs.length > 0) {
@@ -214,6 +217,7 @@ export const Organizations: CollectionConfig = {
                   context: {
                     deletingOrganization: true, // Signal to skip "last owner" check
                   },
+                  req,
                 })
               }
               console.log(`  ✅ Deleted ${members.docs.length} members`)
@@ -235,6 +239,7 @@ export const Organizations: CollectionConfig = {
                 },
               },
               limit: 1,
+              req,
             })
 
             if (subscriptions.docs.length > 0) {
@@ -242,6 +247,7 @@ export const Organizations: CollectionConfig = {
                 collection: 'subscriptions',
                 id: subscriptions.docs[0].id,
                 overrideAccess: true,
+                req,
               })
               console.log(`  ✅ Deleted subscription`)
             }
@@ -252,7 +258,7 @@ export const Organizations: CollectionConfig = {
             throw err // Re-throw to abort the entire deletion
           }
 
-          // 3. Expire invitations (keep audit trail)
+          // 3. Delete invitations (their organization_id is NOT NULL and ON DELETE SET NULL, so they must be removed before the org can be deleted)
           try {
             const invitations = await payload.find({
               collection: 'invitations',
@@ -262,24 +268,23 @@ export const Organizations: CollectionConfig = {
                 },
               },
               limit: 1000,
+              req,
             })
 
             for (const invitation of invitations.docs) {
-              await payload.update({
+              await payload.delete({
                 collection: 'invitations',
                 id: invitation.id,
-                data: {
-                  status: 'expired',
-                },
                 overrideAccess: true,
+                req,
               })
             }
             if (invitations.docs.length > 0) {
-              console.log(`  ✅ Expired ${invitations.docs.length} invitations`)
+              console.log(`  ✅ Deleted ${invitations.docs.length} invitations`)
             }
           } catch (err) {
             console.error(
-              `  ❌ Error expiring invitations: ${err instanceof Error ? err.message : 'Unknown error'}`,
+              `  ❌ Error deleting invitations: ${err instanceof Error ? err.message : 'Unknown error'}`,
             )
             throw err // Re-throw to abort the entire deletion
           }

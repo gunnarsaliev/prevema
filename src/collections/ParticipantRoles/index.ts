@@ -58,6 +58,14 @@ export const ParticipantRoles: CollectionConfig = {
       },
     },
     {
+      name: 'event',
+      type: 'relationship',
+      relationTo: 'events',
+      admin: {
+        description: 'The event this participant role belongs to',
+      },
+    },
+    {
       name: 'name',
       type: 'text',
       required: true,

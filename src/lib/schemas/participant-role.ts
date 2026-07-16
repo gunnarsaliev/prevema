@@ -34,6 +34,7 @@ export const PARTICIPANT_FIELD_OPTIONS: { label: string; value: ParticipantField
 
 export const participantRoleSchema = z.object({
   organization: z.number().optional(),
+  event: z.number().optional(),
   name: z.string().min(1, 'Name is required'),
   description: z.string().nullish(),
   isActive: z.boolean(),

@@ -54,6 +54,7 @@ export interface QuickViewItem {
 interface QuickViewDrawerProps {
   item: QuickViewItem | null
   onClose: () => void
+  onDelete?: (id: QuickViewItem['id']) => void
 }
 
 const panelSpring = { type: 'spring' as const, damping: 30, stiffness: 280 }
@@ -70,7 +71,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-export function QuickViewDrawer({ item, onClose }: QuickViewDrawerProps) {
+export function QuickViewDrawer({ item, onClose, onDelete }: QuickViewDrawerProps) {
   const isOpen = item !== null
 
   const [displayItem, setDisplayItem] = useState<QuickViewItem | null>(null)
@@ -194,6 +195,15 @@ export function QuickViewDrawer({ item, onClose }: QuickViewDrawerProps) {
                               <ArrowTopRightOnSquareIcon className="size-4" />
                               View full details
                             </Button>
+                            {onDelete && (
+                              <Button
+                                plain
+                                onClick={() => onDelete(displayItem.id)}
+                                className="w-full text-red-600 dark:text-red-400"
+                              >
+                                Delete
+                              </Button>
+                            )}
                           </div>
                         </div>
                       </>

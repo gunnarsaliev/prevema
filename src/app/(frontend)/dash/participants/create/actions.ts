@@ -98,6 +98,7 @@ export async function createParticipant(
 }
 
 type QuickCreateParticipantRoleData = {
+  event?: number
   name: string
   requiredFields?: string[]
   showOptionalFields?: boolean

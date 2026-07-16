@@ -1,6 +1,6 @@
 'use client'
 
-import { useForm, Controller } from 'react-hook-form'
+import { useForm, Controller, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTransition, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
@@ -102,6 +102,8 @@ export function PartnerForm(props: PartnerFormProps) {
     resolver: zodResolver(partnerSchema),
     defaultValues,
   })
+
+  const selectedEventId = useWatch({ control, name: 'event' })
 
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -522,6 +524,7 @@ export function PartnerForm(props: PartnerFormProps) {
         </div>
       </form>
       <CreatePartnerTypeDrawer
+        eventId={selectedEventId}
         open={typeDrawerOpen}
         onOpenChange={setTypeDrawerOpen}
         onCreated={(item) => {
