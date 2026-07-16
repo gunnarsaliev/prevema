@@ -38,7 +38,6 @@ export default async function PartnerTypesPage({
     <PartnerTypesTable
       partnerTypes={partnerTypes as PartnerType[]}
       eventId={eventId}
-      eventName={event.name}
     />
   )
 }
