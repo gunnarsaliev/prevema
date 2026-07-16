@@ -32,11 +32,9 @@ import { CreateParticipantRoleDrawer } from '../../../participants/create/Create
 export function ParticipantRolesTable({
   participantRoles,
   eventId,
-  eventName,
 }: {
   participantRoles: ParticipantRole[]
   eventId: string
-  eventName: string
 }) {
   const router = useRouter()
   const [selected, setSelected] = useState<QuickViewItem | null>(null)
@@ -64,30 +62,26 @@ export function ParticipantRolesTable({
     <>
       <PageHeader
         title="Participant Roles"
-        breadcrumbs={[
-          { label: 'Events', href: '/dash/events' },
-          { label: eventName, href: `/dash/events/${eventId}` },
-          { label: 'Participant Roles', href: `/dash/events/${eventId}/participant-roles`, isCurrent: true },
-        ]}
-        secondaryAction={{
+        newAction={{
           label: '+ Add New',
           onClick: () => setCreateOpen(true),
         }}
+        toolbar={
+          <div className="flex flex-col gap-3 py-2 sm:flex-row sm:items-center">
+            <Input
+              placeholder="Filter by name…"
+              value={(table.getColumn('name')?.getFilterValue() as string) ?? ''}
+              onChange={(e) => table.getColumn('name')?.setFilterValue(e.target.value)}
+              className="w-full sm:max-w-xs"
+            />
+            <span className="text-sm text-muted-foreground sm:ml-auto">
+              {table.getFilteredRowModel().rows.length} participant role
+              {table.getFilteredRowModel().rows.length !== 1 ? 's' : ''}
+            </span>
+          </div>
+        }
       />
       <div className="mt-8 space-y-4">
-        <div className="flex flex-col gap-3 py-2 sm:flex-row sm:items-center">
-          <Input
-            placeholder="Filter by name…"
-            value={(table.getColumn('name')?.getFilterValue() as string) ?? ''}
-            onChange={(e) => table.getColumn('name')?.setFilterValue(e.target.value)}
-            className="w-full sm:max-w-xs"
-          />
-          <span className="text-sm text-muted-foreground sm:ml-auto">
-            {table.getFilteredRowModel().rows.length} participant role
-            {table.getFilteredRowModel().rows.length !== 1 ? 's' : ''}
-          </span>
-        </div>
-
         <div className="overflow-hidden rounded-md border">
           <Table>
             <TableHeader>

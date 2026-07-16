@@ -38,7 +38,6 @@ export default async function ParticipantRolesPage({
     <ParticipantRolesTable
       participantRoles={participantRoles as ParticipantRole[]}
       eventId={eventId}
-      eventName={event.name}
     />
   )
 }
