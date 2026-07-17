@@ -38,6 +38,7 @@ export async function GET(req: NextRequest) {
     const organizationFilter = searchParams.get('organization')
     const participantRolesParam = searchParams.get('participantRoles')
     const partnerTypesParam = searchParams.get('partnerTypes')
+    const eventFilter = searchParams.get('event')
 
     const participantRoleIds = participantRolesParam
       ? participantRolesParam
@@ -74,6 +75,12 @@ export async function GET(req: NextRequest) {
         where.organization = {
           equals: filterId,
         }
+      }
+    }
+
+    if (eventFilter) {
+      where.event = {
+        equals: eventFilter,
       }
     }
 
@@ -141,6 +148,10 @@ export async function GET(req: NextRequest) {
         : template.partnerType,
       createdAt: template.createdAt,
       updatedAt: template.updatedAt,
+      event:
+        typeof template.event === 'object' && template.event !== null
+          ? (template.event as any).id
+          : template.event,
     }))
 
     return NextResponse.json({

@@ -189,6 +189,16 @@ export const ImageTemplates: CollectionConfig = {
       },
     },
     {
+      name: 'event',
+      type: 'relationship',
+      relationTo: 'events',
+      required: false,
+      admin: {
+        position: 'sidebar',
+        description: 'Event this design belongs to',
+      },
+    },
+    {
       name: 'isActive',
       type: 'checkbox',
       defaultValue: true,

@@ -9,6 +9,9 @@ interface CreateTemplateRequest {
   isPublic?: boolean
   isPremium?: boolean
   organization?: string
+  event?: string
+  participantRole?: string[]
+  partnerType?: string[]
   width?: number
   height?: number
   backgroundImage?: string
@@ -66,6 +69,9 @@ export async function POST(req: NextRequest) {
       isPublic,
       isPremium,
       organization,
+      event,
+      participantRole,
+      partnerType,
       width = 800,
       height = 600,
       backgroundImage,
@@ -110,6 +116,16 @@ export async function POST(req: NextRequest) {
 
     if (finalOrganization) {
       templateData.organization = finalOrganization
+    }
+
+    if (event) {
+      templateData.event = event
+    }
+    if (participantRole && participantRole.length > 0) {
+      templateData.participantRole = participantRole
+    }
+    if (partnerType && partnerType.length > 0) {
+      templateData.partnerType = partnerType
     }
 
     if (backgroundImage) {
