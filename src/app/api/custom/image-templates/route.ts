@@ -119,13 +119,16 @@ export async function POST(req: NextRequest) {
     }
 
     if (event) {
-      templateData.event = event
+      const eventId = Number(event)
+      if (!isNaN(eventId)) templateData.event = eventId
     }
     if (participantRole && participantRole.length > 0) {
-      templateData.participantRole = participantRole
+      const roleIds = participantRole.map(Number).filter((n) => !isNaN(n))
+      if (roleIds.length > 0) templateData.participantRole = roleIds
     }
     if (partnerType && partnerType.length > 0) {
-      templateData.partnerType = partnerType
+      const typeIds = partnerType.map(Number).filter((n) => !isNaN(n))
+      if (typeIds.length > 0) templateData.partnerType = typeIds
     }
 
     if (backgroundImage) {

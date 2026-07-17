@@ -7,7 +7,6 @@ import {
   ChevronLeft,
   Image as ImageIcon,
   Loader2,
-  Mail,
   XCircle,
 } from 'lucide-react'
 import {
@@ -17,19 +16,11 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/utils'
-
-interface EmailTemplate {
-  id: number | string
-  name: string
-  subject?: string
-  description?: string
-}
 
 interface ImageTemplateRole {
   id: number | string
@@ -45,14 +36,6 @@ interface ImageTemplate {
   elements?: any[]
   participantRole?: ImageTemplateRole[]
   partnerType?: ImageTemplateRole[]
-}
-
-interface EmailProgress {
-  sentCount: number
-  totalCount: number
-  successCount: number
-  failureCount: number
-  currentEmail?: string
 }
 
 interface ImageProgress {
@@ -78,9 +61,9 @@ interface GenerateWithPrevemaDrawerProps {
   participantIds: string[]
   organizationId: string | null
   participantRoleIds: (number | string)[]
-  defaultTab?: 'email' | 'image'
   availableParticipants?: AvailableParticipant[]
-  mode?: 'email' | 'image' | 'both'
+  mode?: 'image'
+  defaultTab?: 'image'
 }
 
 export function GenerateWithPrevemaDrawer({
@@ -89,22 +72,14 @@ export function GenerateWithPrevemaDrawer({
   participantIds,
   organizationId,
   participantRoleIds,
-  defaultTab = 'email',
   availableParticipants,
-  mode = 'both',
 }: GenerateWithPrevemaDrawerProps) {
   const selectionMode = availableParticipants != null && availableParticipants.length > 0
 
-  const effectiveDefaultTab = mode === 'image' ? 'image' : mode === 'email' ? 'email' : defaultTab
-  const [tab, setTab] = useState<'email' | 'image'>(effectiveDefaultTab)
-
-  const [emailTemplates, setEmailTemplates] = useState<EmailTemplate[]>([])
   const [imageTemplates, setImageTemplates] = useState<ImageTemplate[]>([])
-  const [loadingEmail, setLoadingEmail] = useState(false)
   const [loadingImage, setLoadingImage] = useState(false)
 
   const [busyTemplateId, setBusyTemplateId] = useState<string | null>(null)
-  const [emailProgress, setEmailProgress] = useState<EmailProgress | null>(null)
   const [imageProgress, setImageProgress] = useState<ImageProgress | null>(null)
   const [result, setResult] = useState<RunResult | null>(null)
 
@@ -115,7 +90,7 @@ export function GenerateWithPrevemaDrawer({
   const roles = useMemo(() => {
     if (!selectionMode) return []
     const map = new Map<string, { id: number | string; name: string }>()
-    for (const p of availableParticipants) {
+    for (const p of availableParticipants!) {
       if (p.roleId == null) continue
       const key = String(p.roleId)
       if (!map.has(key)) {
@@ -127,8 +102,8 @@ export function GenerateWithPrevemaDrawer({
 
   const filteredParticipants = useMemo(() => {
     if (!selectionMode) return []
-    if (selectedRoleIds.length === 0) return availableParticipants
-    return availableParticipants.filter(
+    if (selectedRoleIds.length === 0) return availableParticipants!
+    return availableParticipants!.filter(
       (p) => p.roleId != null && selectedRoleIds.includes(p.roleId),
     )
   }, [availableParticipants, selectedRoleIds, selectionMode])
@@ -145,11 +120,9 @@ export function GenerateWithPrevemaDrawer({
     )
   }, [availableParticipants, selectedParticipantIds, selectionMode, participantRoleIds])
 
-  // Reset state when drawer closes
   useEffect(() => {
     if (!open) {
       setBusyTemplateId(null)
-      setEmailProgress(null)
       setImageProgress(null)
       setResult(null)
       setShowSelection(selectionMode)
@@ -158,26 +131,8 @@ export function GenerateWithPrevemaDrawer({
     }
   }, [open, selectionMode, participantIds, participantRoleIds])
 
-  // Fetch templates when organization or effective role IDs change
   useEffect(() => {
     if (!open || !organizationId) return
-
-    const fetchEmail = async () => {
-      setLoadingEmail(true)
-      try {
-        const res = await fetch(
-          `/api/email-templates?where[organization][equals]=${organizationId}&where[isActive][equals]=true&limit=100`,
-          { credentials: 'include' },
-        )
-        const data = (await res.json()) as { docs?: EmailTemplate[] }
-        setEmailTemplates(data.docs ?? [])
-      } catch (err) {
-        console.error('Failed to load email templates', err)
-        setEmailTemplates([])
-      } finally {
-        setLoadingEmail(false)
-      }
-    }
 
     const fetchImage = async () => {
       setLoadingImage(true)
@@ -200,9 +155,8 @@ export function GenerateWithPrevemaDrawer({
       }
     }
 
-    if (mode !== 'image') void fetchEmail()
-    if (mode !== 'email') void fetchImage()
-  }, [open, organizationId, effectiveParticipantRoleIds, mode])
+    void fetchImage()
+  }, [open, organizationId, effectiveParticipantRoleIds])
 
   const isBusy = busyTemplateId !== null
 
@@ -210,7 +164,6 @@ export function GenerateWithPrevemaDrawer({
     setSelectedRoleIds((prev) => (prev.includes(id) ? prev.filter((r) => r !== id) : [...prev, id]))
   }
 
-  // Remove participants whose role is no longer selected
   useEffect(() => {
     setSelectedParticipantIds((prev) =>
       prev.filter((pid) => {
@@ -226,102 +179,14 @@ export function GenerateWithPrevemaDrawer({
     )
   }
 
-  const selectAllParticipants = () => {
-    setSelectedParticipantIds(filteredParticipants.map((p) => String(p.id)))
-  }
-
-  const clearParticipants = () => {
-    setSelectedParticipantIds([])
-  }
-
   const toggleAllParticipants = () => {
     if (
       filteredParticipants.length > 0 &&
       filteredParticipants.every((p) => selectedParticipantIds.includes(String(p.id)))
     ) {
-      clearParticipants()
+      setSelectedParticipantIds([])
     } else {
-      selectAllParticipants()
-    }
-  }
-
-  const handleSendEmail = async (template: EmailTemplate) => {
-    if (!organizationId || effectiveParticipantIds.length === 0) return
-    setBusyTemplateId(String(template.id))
-    setResult(null)
-    setEmailProgress(null)
-
-    try {
-      const res = await fetch('/api/send-manual-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          templateId: template.id,
-          organizationId,
-          participantIds: effectiveParticipantIds,
-        }),
-      })
-
-      if (!res.body) throw new Error('No response body')
-
-      const reader = res.body.getReader()
-      const decoder = new TextDecoder()
-      let buffer = ''
-
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        buffer += decoder.decode(value, { stream: true })
-        const lines = buffer.split('\n')
-        buffer = lines.pop() || ''
-        for (const line of lines) {
-          if (!line.startsWith('data: ')) continue
-          try {
-            const data = JSON.parse(line.slice(6))
-            if (data.type === 'progress') {
-              setEmailProgress({
-                sentCount: data.sentCount,
-                totalCount: data.totalCount,
-                successCount: data.successCount,
-                failureCount: data.failureCount,
-                currentEmail: data.currentEmail,
-              })
-            } else if (data.type === 'complete') {
-              const total = data.summary?.total ?? effectiveParticipantIds.length
-              const successful = data.summary?.successful ?? 0
-              const failed = data.summary?.failed ?? 0
-              if (data.success && failed === 0) {
-                setResult({
-                  kind: 'success',
-                  message: `Sent ${successful} of ${total} email${total !== 1 ? 's' : ''}.`,
-                })
-              } else if (successful > 0) {
-                setResult({
-                  kind: 'partial',
-                  message: `Sent ${successful} of ${total}; ${failed} failed.`,
-                  details: 'Check email logs for details.',
-                })
-              } else {
-                setResult({
-                  kind: 'error',
-                  message: 'Failed to send emails.',
-                  details: data.error || data.results?.[0]?.error,
-                })
-              }
-            }
-          } catch (e) {
-            console.error('Failed to parse SSE chunk', e)
-          }
-        }
-      }
-    } catch (err) {
-      setResult({
-        kind: 'error',
-        message: 'Failed to send emails',
-        details: err instanceof Error ? err.message : 'Unknown error',
-      })
-    } finally {
-      setBusyTemplateId(null)
+      setSelectedParticipantIds(filteredParticipants.map((p) => String(p.id)))
     }
   }
 
@@ -337,7 +202,6 @@ export function GenerateWithPrevemaDrawer({
         import('@/services/clientZipArchive'),
       ])
 
-      // Fetch participants with depth=2 for variable substitution
       const participants = await Promise.all(
         effectiveParticipantIds.map((id) =>
           fetch(`/api/participants/${id}?depth=2`, { credentials: 'include' }).then((r) =>
@@ -367,7 +231,6 @@ export function GenerateWithPrevemaDrawer({
         return
       }
 
-      // Download
       const triggerDownload = (blob: Blob, fileName: string) => {
         const url = URL.createObjectURL(blob)
         const a = document.createElement('a')
@@ -385,24 +248,25 @@ export function GenerateWithPrevemaDrawer({
         const zipBlob = await zipService.createZip(
           successful.map((img: any) => ({ blob: img.blob, fileName: img.fileName })),
         )
-        const zipName = zipService.generateZipFilename(template.name)
-        triggerDownload(zipBlob, zipName)
+        triggerDownload(zipBlob, zipService.generateZipFilename(template.name))
       }
 
-      if (failed.length === 0) {
-        setResult({
-          kind: 'success',
-          message: `Generated ${successful.length} image${successful.length !== 1 ? 's' : ''}.`,
-          details:
-            successful.length > 1 ? 'Downloaded as ZIP.' : `Downloaded ${successful[0].fileName}.`,
-        })
-      } else {
-        setResult({
-          kind: 'partial',
-          message: `Generated ${successful.length} of ${successful.length + failed.length}.`,
-          details: `${failed.length} failed.`,
-        })
-      }
+      setResult(
+        failed.length === 0
+          ? {
+              kind: 'success',
+              message: `Generated ${successful.length} image${successful.length !== 1 ? 's' : ''}.`,
+              details:
+                successful.length > 1
+                  ? 'Downloaded as ZIP.'
+                  : `Downloaded ${successful[0].fileName}.`,
+            }
+          : {
+              kind: 'partial',
+              message: `Generated ${successful.length} of ${successful.length + failed.length}.`,
+              details: `${failed.length} failed.`,
+            },
+      )
     } catch (err) {
       setResult({
         kind: 'error',
@@ -420,10 +284,10 @@ export function GenerateWithPrevemaDrawer({
     <Sheet open={open} onOpenChange={(o) => (!isBusy || o ? onOpenChange(o) : null)}>
       <SheetContent side="right" className="w-full sm:max-w-lg flex flex-col p-0">
         <SheetHeader className="border-b px-5 py-4">
-          <SheetTitle>{mode === 'image' ? 'Create design' : 'Generate with Prevema'}</SheetTitle>
+          <SheetTitle>Create design</SheetTitle>
           <SheetDescription>
             {selectionMode && showSelection
-              ? 'Select roles and participants, then choose templates.'
+              ? 'Select roles and participants, then choose a template.'
               : `Generating for ${count} participant${count !== 1 ? 's' : ''}.`}
           </SheetDescription>
         </SheetHeader>
@@ -523,80 +387,28 @@ export function GenerateWithPrevemaDrawer({
                 </Button>
               )}
 
-              <Tabs
-                value={mode === 'image' ? 'image' : mode === 'email' ? 'email' : tab}
-                onValueChange={mode === 'both' ? (v) => setTab(v as 'email' | 'image') : undefined}
-              >
-                {mode === 'both' && (
-                  <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="email">
-                      <Mail className="size-4 mr-2" />
-                      Email
-                    </TabsTrigger>
-                    <TabsTrigger value="image">
-                      <ImageIcon className="size-4 mr-2" />
-                      Image
-                    </TabsTrigger>
-                  </TabsList>
+              <div className="space-y-2">
+                {loadingImage ? (
+                  <LoadingState label="Loading image templates…" />
+                ) : imageTemplates.length === 0 ? (
+                  <EmptyState message="No image templates found for this participant role." />
+                ) : (
+                  imageTemplates.map((t) => (
+                    <TemplateRow
+                      key={t.id}
+                      title={t.name}
+                      subtitle={t.width && t.height ? `${t.width} × ${t.height} px` : undefined}
+                      preview={t.previewImage || undefined}
+                      tags={t.participantRole?.map((r) => ({ label: r.name }))}
+                      actionLabel="Generate"
+                      onAction={() => handleGenerateImage(t)}
+                      disabled={isBusy || effectiveParticipantIds.length === 0}
+                      busy={busyTemplateId === String(t.id)}
+                    />
+                  ))
                 )}
-
-                {mode !== 'image' && (
-                  <TabsContent value="email" className="mt-4 space-y-2">
-                    {loadingEmail ? (
-                      <LoadingState label="Loading email templates…" />
-                    ) : emailTemplates.length === 0 ? (
-                      <EmptyState message="No active email templates for this organization." />
-                    ) : (
-                      emailTemplates.map((t) => (
-                        <TemplateRow
-                          key={t.id}
-                          title={t.name}
-                          subtitle={t.subject || t.description}
-                          actionLabel="Send"
-                          onAction={() => handleSendEmail(t)}
-                          disabled={isBusy || effectiveParticipantIds.length === 0}
-                          busy={busyTemplateId === String(t.id)}
-                        />
-                      ))
-                    )}
-                  </TabsContent>
-                )}
-
-                {mode !== 'email' && (
-                  <TabsContent value="image" className="mt-4 space-y-2">
-                    {loadingImage ? (
-                      <LoadingState label="Loading image templates…" />
-                    ) : imageTemplates.length === 0 ? (
-                      <EmptyState message="No image templates for this organization." />
-                    ) : (
-                      imageTemplates.map((t) => (
-                        <TemplateRow
-                          key={t.id}
-                          title={t.name}
-                          subtitle={t.width && t.height ? `${t.width} × ${t.height} px` : undefined}
-                          preview={t.previewImage || undefined}
-                          tags={t.participantRole?.map((r) => ({ label: r.name }))}
-                          actionLabel="Generate"
-                          onAction={() => handleGenerateImage(t)}
-                          disabled={isBusy || effectiveParticipantIds.length === 0}
-                          busy={busyTemplateId === String(t.id)}
-                        />
-                      ))
-                    )}
-                  </TabsContent>
-                )}
-              </Tabs>
+              </div>
             </>
-          )}
-
-          {emailProgress && (
-            <ProgressBlock
-              label={`Sending ${emailProgress.sentCount} of ${emailProgress.totalCount}`}
-              current={emailProgress.sentCount}
-              total={emailProgress.totalCount}
-              successCount={emailProgress.successCount}
-              failureCount={emailProgress.failureCount}
-            />
           )}
 
           {imageProgress && busyTemplateId && (
@@ -647,16 +459,7 @@ interface TemplateRowProps {
   busy?: boolean
 }
 
-function TemplateRow({
-  title,
-  subtitle,
-  preview,
-  tags,
-  actionLabel,
-  onAction,
-  disabled,
-  busy,
-}: TemplateRowProps) {
+function TemplateRow({ title, subtitle, preview, tags, actionLabel, onAction, disabled, busy }: TemplateRowProps) {
   return (
     <div className="flex items-center gap-3 rounded-md border p-3">
       {preview ? (
@@ -691,14 +494,10 @@ function ProgressBlock({
   label,
   current,
   total,
-  successCount,
-  failureCount,
 }: {
   label: string
   current: number
   total: number
-  successCount?: number
-  failureCount?: number
 }) {
   const pct = total > 0 ? (current / total) * 100 : 0
   return (
@@ -708,20 +507,6 @@ function ProgressBlock({
         <span className="text-muted-foreground">{Math.round(pct)}%</span>
       </div>
       <Progress value={pct} className="h-2" />
-      {(successCount !== undefined || failureCount !== undefined) && (
-        <div className="flex flex-wrap gap-2 text-xs">
-          {successCount !== undefined && successCount > 0 && (
-            <Badge variant="secondary" className="text-green-700 dark:text-green-400">
-              {successCount} successful
-            </Badge>
-          )}
-          {failureCount !== undefined && failureCount > 0 && (
-            <Badge variant="secondary" className="text-red-700 dark:text-red-400">
-              {failureCount} failed
-            </Badge>
-          )}
-        </div>
-      )}
     </div>
   )
 }

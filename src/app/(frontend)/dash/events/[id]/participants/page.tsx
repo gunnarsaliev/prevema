@@ -12,6 +12,7 @@ import type { QuickViewItem, BadgeColor } from '@/app/(frontend)/dash/components
 import { Mail, Phone, MapPin, Building2, Briefcase, Globe, Calendar } from 'lucide-react'
 import { ParticipantsPageActions } from '../../../participants/ParticipantsPageActions'
 import { DashBreadcrumb } from '@/components/dash-breadcrumb'
+import { PageHeader } from '@/components/layout/page-header'
 
 export const metadata: Metadata = {
   title: 'Participants',
@@ -202,12 +203,10 @@ export default async function EventParticipantsPage({
 
   return (
     <>
-      <DashBreadcrumb
-        items={[
-          { label: 'Events', href: '/dash/events' },
-          { label: event.name, href: `/dash/events/${eventId}` },
-          { label: 'Participants' },
-        ]}
+      <PageHeader
+        title="Participants"
+        description="Browse participants grouped by their role."
+        tooltip="Participants grouped by their role"
       />
       <Team9
         title="Participants"

@@ -186,12 +186,12 @@ export default function CreateDesignDrawer({
           {roles.length > 0 && (
             <div className="space-y-2">
               <Label>Participant Role (optional)</Label>
-              <Select value={participantRoleId} onValueChange={setParticipantRoleId}>
+              <Select value={participantRoleId || 'none'} onValueChange={(v) => setParticipantRoleId(v === 'none' ? '' : v)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select a role..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">None</SelectItem>
+                  <SelectItem value="none">None</SelectItem>
                   {roles.map((r) => (
                     <SelectItem key={String(r.id)} value={String(r.id)}>
                       {r.name}
@@ -205,12 +205,12 @@ export default function CreateDesignDrawer({
           {partnerTypes.length > 0 && (
             <div className="space-y-2">
               <Label>Partner Type (optional)</Label>
-              <Select value={partnerTypeId} onValueChange={setPartnerTypeId}>
+              <Select value={partnerTypeId || 'none'} onValueChange={(v) => setPartnerTypeId(v === 'none' ? '' : v)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select a type..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">None</SelectItem>
+                  <SelectItem value="none">None</SelectItem>
                   {partnerTypes.map((pt) => (
                     <SelectItem key={String(pt.id)} value={String(pt.id)}>
                       {pt.name}

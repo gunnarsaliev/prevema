@@ -702,6 +702,10 @@ export interface ImageTemplate {
    */
   organization?: (number | null) | Organization;
   /**
+   * Event this design belongs to
+   */
+  event?: (number | null) | Event;
+  /**
    * Whether this template is active and can be used
    */
   isActive?: boolean | null;
@@ -1409,6 +1413,7 @@ export interface EventsSelect<T extends boolean = true> {
 export interface ImageTemplatesSelect<T extends boolean = true> {
   name?: T;
   organization?: T;
+  event?: T;
   isActive?: T;
   isPublic?: T;
   isPremium?: T;

@@ -274,7 +274,7 @@ export default function DesignToolClient({ eventId }: DesignToolClientProps) {
       body.backgroundImage = bg
     }
 
-    if (previewDataUrl) body.previewImage = previewDataUrl
+    if (previewDataUrl) body.previewImageBase64 = previewDataUrl
 
     try {
       await fetch(`/api/custom/image-templates/${editingDesign.id}`, {

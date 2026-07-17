@@ -1,12 +1,14 @@
 'use client'
 
-import { ExternalLink, MoreHorizontal, Plus, SearchIcon, Share2 } from 'lucide-react'
+import { Check, Copy, ExternalLink, MoreHorizontal, Plus, SearchIcon, Share2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 
 import { QuickViewDrawer } from '@/app/(frontend)/dash/components/QuickViewDrawer'
 import type { QuickViewItem } from '@/app/(frontend)/dash/components/QuickViewDrawer'
 import { GenerateWithPrevemaDrawer } from '@/app/(frontend)/dash/participants/GenerateWithPrevemaDrawer'
 import type { AvailableParticipant } from '@/app/(frontend)/dash/participants/GenerateWithPrevemaDrawer'
+import { CreateParticipantRoleDrawer } from '@/app/(frontend)/dash/participants/create/CreateParticipantRoleDrawer'
 import { ScrollableTabsList } from '@/components/shadcnblocks/scrollable-tabslist'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -254,7 +256,25 @@ const Team9 = ({
   organizationId,
   eventId,
 }: Team9Props) => {
-  const [selectedCategory, setSelectedCategory] = useState<string>(categories[0] ?? '')
+  const CREATE_TAB = '__create__'
+
+  const router = useRouter()
+  const [extraCategories, setExtraCategories] = useState<string[]>([])
+  const allCategories = useMemo(
+    () => [...categories, ...extraCategories.filter((c) => !categories.includes(c))],
+    [categories, extraCategories],
+  )
+  const [selectedCategory, setSelectedCategory] = useState<string>(allCategories[0] ?? '')
+  const [createRoleOpen, setCreateRoleOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  const handleTabChange = (value: string) => {
+    if (value === CREATE_TAB) {
+      setCreateRoleOpen(true)
+      return
+    }
+    setSelectedCategory(value)
+  }
   const [searchQuery, setSearchQuery] = useState('')
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [selectedDetail, setSelectedDetail] = useState<QuickViewItem | null>(null)
@@ -303,48 +323,45 @@ const Team9 = ({
   })
 
   return (
-    <section className={cn('pt-12 pb-32', className)}>
+    <section className={cn('pt-4 pb-32', className)}>
       <div className="container">
-        <div className="flex flex-col gap-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex flex-col gap-8">
-              <h2 className="text-4xl md:text-5xl">{title}</h2>
-              <p className="max-w-2xl text-muted-foreground">{description}</p>
-            </div>
-            {headerAction && <div className="shrink-0">{headerAction}</div>}
-          </div>
-        </div>
         <div className="mt-14">
           <div className="flex flex-col justify-between gap-4 md:flex-row">
-            {categories.length > 0 ? (
-              <Tabs
-                value={selectedCategory}
-                onValueChange={setSelectedCategory}
-                className="-mx-8 overflow-x-auto px-8"
-              >
-                <ScrollableTabsList className="rounded-none">
-                  <TabsList className="flex h-auto justify-start gap-4 overflow-y-hidden bg-background md:flex-wrap">
-                    {categories.map((category) => (
-                      <TabsTrigger
-                        key={category}
-                        value={category}
-                        className="relative flex flex-col items-center gap-2 overflow-visible whitespace-nowrap !shadow-none data-[state=active]:text-foreground"
-                      >
-                        {category}
-                        <span
-                          className={cn(
-                            'absolute -bottom-1 h-0.5 w-full bg-primary opacity-0',
-                            selectedCategory === category && 'opacity-100',
-                          )}
-                        />
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-                </ScrollableTabsList>
-              </Tabs>
-            ) : (
-              <p className="text-muted-foreground">No categories available.</p>
-            )}
+            <Tabs
+              value={selectedCategory}
+              onValueChange={handleTabChange}
+              className="-mx-8 overflow-x-auto px-8"
+            >
+              <ScrollableTabsList className="rounded-none">
+                <TabsList className="flex h-auto justify-start gap-4 overflow-y-hidden bg-background md:flex-wrap">
+                  {allCategories.map((category) => (
+                    <TabsTrigger
+                      key={category}
+                      value={category}
+                      className="relative flex flex-col items-center gap-2 overflow-visible whitespace-nowrap !shadow-none data-[state=active]:text-foreground"
+                    >
+                      {category}
+                      <span
+                        className={cn(
+                          'absolute -bottom-1 h-0.5 w-full bg-primary opacity-0',
+                          selectedCategory === category && 'opacity-100',
+                        )}
+                      />
+                    </TabsTrigger>
+                  ))}
+                  <TabsTrigger
+                    value={CREATE_TAB}
+                    className="relative flex flex-col items-center gap-2 overflow-visible whitespace-nowrap !shadow-none data-[state=active]:text-foreground"
+                  >
+                    <span className="flex items-center gap-1">
+                      <Plus className="size-3.5" />
+                      Create new
+                    </span>
+                    <span className="absolute -bottom-1 h-0.5 w-full bg-primary opacity-0" />
+                  </TabsTrigger>
+                </TabsList>
+              </ScrollableTabsList>
+            </Tabs>
             <div className="flex items-center justify-end gap-2">
               <div
                 className={cn(
@@ -409,6 +426,19 @@ const Team9 = ({
                 >
                   <Share2 className="size-3.5" />
                   Share
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const url = `${window.location.origin}/participant-register/${selectedRoleId}`
+                    await navigator.clipboard.writeText(url)
+                    setCopied(true)
+                    setTimeout(() => setCopied(false), 2000)
+                  }}
+                  className="inline-flex items-center gap-1 text-primary hover:underline"
+                >
+                  {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                  {copied ? 'Copied' : 'Copy'}
                 </button>
               </div>
             )}
@@ -480,6 +510,16 @@ const Team9 = ({
         </div>
       </div>
       <QuickViewDrawer item={selectedDetail} onClose={() => setSelectedDetail(null)} />
+      <CreateParticipantRoleDrawer
+        eventId={eventId ? Number(eventId) : undefined}
+        open={createRoleOpen}
+        onOpenChange={setCreateRoleOpen}
+        onCreated={(item) => {
+          setExtraCategories((prev) => [...prev, item.name])
+          setSelectedCategory(item.name)
+          router.refresh()
+        }}
+      />
       <GenerateWithPrevemaDrawer
         open={createDesignOpen}
         onOpenChange={setCreateDesignOpen}
@@ -487,8 +527,6 @@ const Team9 = ({
         organizationId={organizationId ?? null}
         participantRoleIds={designParticipantRoleIds}
         availableParticipants={designParticipants}
-        mode="image"
-        defaultTab="image"
       />
     </section>
   )
