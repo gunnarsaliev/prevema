@@ -137,6 +137,47 @@ export async function quickCreatePartnerType(
   }
 }
 
+export async function createPartnerInDrawer(
+  data: PartnerFormValues,
+  imageId?: number,
+): Promise<PartnerActionState | { success: true; partnerId: string }> {
+  try {
+    const validated = partnerSchema.safeParse(data)
+    if (!validated.success) {
+      return {
+        success: false,
+        errors: validated.error.flatten().fieldErrors as Partial<
+          Record<keyof PartnerFormValues, string[]>
+        >,
+      }
+    }
+
+    const headers = await getHeaders()
+    const payload = await getPayload({ config: configPromise })
+    const { user } = await payload.auth({ headers })
+    if (!user) return { success: false, message: 'Unauthorized. Please log in.' }
+
+    const createData: any = { ...validated.data }
+    if (imageId) createData.companyLogo = imageId
+
+    const partner = await payload.create({
+      collection: 'partners',
+      data: createData,
+      user,
+      overrideAccess: false,
+    })
+
+    revalidatePath('/dash/partners')
+    revalidateTag(orgPartnersTag(validated.data.event))
+    revalidateTag(orgCountsTag(validated.data.event))
+
+    return { success: true, partnerId: String(partner.id) }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Failed to create partner.'
+    return { success: false, message }
+  }
+}
+
 export async function deletePartner(
   partnerId: string,
 ): Promise<{ success: boolean; message?: string }> {

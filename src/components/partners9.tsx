@@ -8,6 +8,7 @@ import { QuickViewDrawer } from '@/app/(frontend)/dash/components/QuickViewDrawe
 import type { QuickViewItem } from '@/app/(frontend)/dash/components/QuickViewDrawer'
 import { GenerateWithPrevemaDrawer } from '@/app/(frontend)/dash/partners/GenerateWithPrevemaDrawer'
 import { CreatePartnerTypeDrawer } from '@/app/(frontend)/dash/partners/create/CreatePartnerTypeDrawer'
+import { CreatePartnerDrawer } from '@/app/(frontend)/dash/partners/create/CreatePartnerDrawer'
 import { ScrollableTabsList } from '@/components/shadcnblocks/scrollable-tabslist'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -44,9 +45,9 @@ const Partners9 = ({
   const CREATE_TAB = '__create__'
 
   const router = useRouter()
-  const [extraCategories, setExtraCategories] = useState<string[]>([])
+  const [extraCategories, setExtraCategories] = useState<{ name: string; id: number }[]>([])
   const allCategories = useMemo(
-    () => [...categories, ...extraCategories.filter((c) => !categories.includes(c))],
+    () => [...categories, ...extraCategories.map((c) => c.name).filter((n) => !categories.includes(n))],
     [categories, extraCategories],
   )
   const [selectedCategory, setSelectedCategory] = useState<string>(allCategories[0] ?? '')
@@ -64,9 +65,13 @@ const Partners9 = ({
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [selectedDetail, setSelectedDetail] = useState<QuickViewItem | null>(null)
   const [createDesignOpen, setCreateDesignOpen] = useState(false)
+  const [createPartnerOpen, setCreatePartnerOpen] = useState(false)
+  const [isCreatingPartner, setIsCreatingPartner] = useState(false)
 
   const selectedPartnerTypeId =
-    members.find((m) => m.categories === selectedCategory)?.partnerTypeId ?? null
+    members.find((m) => m.categories === selectedCategory)?.partnerTypeId ??
+    extraCategories.find((c) => c.name === selectedCategory)?.id ??
+    null
 
   const designPartnerIds = useMemo(
     () =>
@@ -220,10 +225,11 @@ const Partners9 = ({
             )}
           </div>
           <div className="mt-9 grid gap-8 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            <a
+            <button
               key="add-partner"
-              href={
-                eventId ? `/dash/partners/create?eventId=${eventId}` : '/dash/partners/create'
+              type="button"
+              onClick={() =>
+                eventId ? setCreatePartnerOpen(true) : (window.location.href = '/dash/partners/create')
               }
               className="relative flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-background p-7 text-center transition-colors hover:bg-accent/50"
             >
@@ -235,7 +241,16 @@ const Partners9 = ({
                   Add new {selectedCategory || 'partner'}
                 </p>
               </div>
-            </a>
+            </button>
+            {isCreatingPartner && (
+              <div className="relative rounded-2xl border border-border bg-background p-7 text-center animate-pulse">
+                <div className="mx-auto size-28 rounded-full bg-muted" />
+                <div className="mt-6 flex flex-col items-center gap-2">
+                  <div className="h-5 w-32 rounded-md bg-muted" />
+                  <div className="h-4 w-24 rounded-md bg-muted" />
+                </div>
+              </div>
+            )}
             {filteredMembers.map((member, idx) => (
               <div
                 key={idx}
@@ -287,7 +302,7 @@ const Partners9 = ({
         open={createTypeOpen}
         onOpenChange={setCreateTypeOpen}
         onCreated={(item) => {
-          setExtraCategories((prev) => [...prev, item.name])
+          setExtraCategories((prev) => [...prev, { name: item.name, id: item.id }])
           setSelectedCategory(item.name)
           router.refresh()
         }}
@@ -299,6 +314,17 @@ const Partners9 = ({
         organizationId={organizationId ?? null}
         partnerTypeIds={designPartnerTypeIds}
       />
+      {eventId && selectedPartnerTypeId != null && (
+        <CreatePartnerDrawer
+          open={createPartnerOpen}
+          onOpenChange={setCreatePartnerOpen}
+          eventId={Number(eventId)}
+          partnerTypeId={selectedPartnerTypeId}
+          partnerTypeName={selectedCategory}
+          onSubmitting={setIsCreatingPartner}
+          onCreated={async () => { await router.refresh(); setIsCreatingPartner(false) }}
+        />
+      )}
     </section>
   )
 }

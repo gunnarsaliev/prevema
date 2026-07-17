@@ -9,6 +9,7 @@ import type { QuickViewItem } from '@/app/(frontend)/dash/components/QuickViewDr
 import { GenerateWithPrevemaDrawer } from '@/app/(frontend)/dash/participants/GenerateWithPrevemaDrawer'
 import type { AvailableParticipant } from '@/app/(frontend)/dash/participants/GenerateWithPrevemaDrawer'
 import { CreateParticipantRoleDrawer } from '@/app/(frontend)/dash/participants/create/CreateParticipantRoleDrawer'
+import { CreateParticipantDrawer } from '@/app/(frontend)/dash/participants/create/CreateParticipantDrawer'
 import { ScrollableTabsList } from '@/components/shadcnblocks/scrollable-tabslist'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -259,9 +260,9 @@ const Team9 = ({
   const CREATE_TAB = '__create__'
 
   const router = useRouter()
-  const [extraCategories, setExtraCategories] = useState<string[]>([])
+  const [extraCategories, setExtraCategories] = useState<{ name: string; id: number }[]>([])
   const allCategories = useMemo(
-    () => [...categories, ...extraCategories.filter((c) => !categories.includes(c))],
+    () => [...categories, ...extraCategories.map((c) => c.name).filter((n) => !categories.includes(n))],
     [categories, extraCategories],
   )
   const [selectedCategory, setSelectedCategory] = useState<string>(allCategories[0] ?? '')
@@ -279,8 +280,13 @@ const Team9 = ({
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [selectedDetail, setSelectedDetail] = useState<QuickViewItem | null>(null)
   const [createDesignOpen, setCreateDesignOpen] = useState(false)
+  const [createParticipantOpen, setCreateParticipantOpen] = useState(false)
+  const [isCreatingParticipant, setIsCreatingParticipant] = useState(false)
 
-  const selectedRoleId = members.find((m) => m.categories === selectedCategory)?.roleId ?? null
+  const selectedRoleId =
+    members.find((m) => m.categories === selectedCategory)?.roleId ??
+    extraCategories.find((c) => c.name === selectedCategory)?.id ??
+    null
   const designParticipants = useMemo(
     () =>
       members
@@ -444,12 +450,15 @@ const Team9 = ({
             )}
           </div>
           <div className="mt-9 grid gap-8 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            <a
+            <button
               key="add-participant"
-              href={
-                eventId
-                  ? `/dash/participants/create?eventId=${eventId}`
-                  : '/dash/participants/create'
+              type="button"
+              onClick={() =>
+                eventId && selectedRoleId != null
+                  ? setCreateParticipantOpen(true)
+                  : (window.location.href = eventId
+                      ? `/dash/participants/create?eventId=${eventId}`
+                      : '/dash/participants/create')
               }
               className="relative flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-background p-7 text-center transition-colors hover:bg-accent/50"
             >
@@ -461,7 +470,16 @@ const Team9 = ({
                   Add new {selectedCategory || 'participant'}
                 </p>
               </div>
-            </a>
+            </button>
+            {isCreatingParticipant && (
+              <div className="relative rounded-2xl border border-border bg-background p-7 text-center animate-pulse">
+                <div className="mx-auto size-28 rounded-full bg-muted" />
+                <div className="mt-6 flex flex-col items-center gap-2">
+                  <div className="h-5 w-32 rounded-md bg-muted" />
+                  <div className="h-4 w-24 rounded-md bg-muted" />
+                </div>
+              </div>
+            )}
             {filteredMembers.map((member, idx) => (
               <div
                 key={idx}
@@ -515,11 +533,22 @@ const Team9 = ({
         open={createRoleOpen}
         onOpenChange={setCreateRoleOpen}
         onCreated={(item) => {
-          setExtraCategories((prev) => [...prev, item.name])
+          setExtraCategories((prev) => [...prev, { name: item.name, id: item.id }])
           setSelectedCategory(item.name)
           router.refresh()
         }}
       />
+      {eventId && selectedRoleId != null && (
+        <CreateParticipantDrawer
+          open={createParticipantOpen}
+          onOpenChange={setCreateParticipantOpen}
+          eventId={Number(eventId)}
+          participantRoleId={selectedRoleId}
+          participantRoleName={selectedCategory}
+          onSubmitting={setIsCreatingParticipant}
+          onCreated={() => { router.refresh(); setIsCreatingParticipant(false) }}
+        />
+      )}
       <GenerateWithPrevemaDrawer
         open={createDesignOpen}
         onOpenChange={setCreateDesignOpen}

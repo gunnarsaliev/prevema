@@ -132,6 +132,43 @@ export async function quickCreateParticipantRole(
   }
 }
 
+export async function createParticipantInDrawer(
+  data: ParticipantFormValues,
+  imageId?: number,
+): Promise<ParticipantActionState | { success: true; participantId: string }> {
+  try {
+    const validated = participantSchema.safeParse(data)
+    if (!validated.success) {
+      return {
+        success: false,
+        errors: validated.error.flatten().fieldErrors as Partial<
+          Record<keyof ParticipantFormValues, string[]>
+        >,
+      }
+    }
+
+    const headers = await getHeaders()
+    const payload = await getPayload({ config: configPromise })
+    const { user } = await payload.auth({ headers })
+    if (!user) return { success: false, message: 'Unauthorized. Please log in.' }
+
+    const participant = await payload.create({
+      collection: 'participants',
+      data: { ...validated.data, imageUrl: imageId ?? validated.data.imageUrl } as any,
+      user,
+      overrideAccess: false,
+    })
+
+    revalidatePath('/dash/participants')
+    revalidateTag(orgParticipantsTag(validated.data.event))
+
+    return { success: true, participantId: String(participant.id) }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Failed to create participant.'
+    return { success: false, message }
+  }
+}
+
 export async function updateParticipant(
   participantId: string,
   data: ParticipantFormValues,
