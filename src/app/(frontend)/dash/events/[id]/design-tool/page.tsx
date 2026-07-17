@@ -17,7 +17,7 @@ export default async function DesignToolPage({ params }: DesignToolPageProps) {
 
   if (!user) {
     redirect('/admin/login')
-
+  }
 
   return <DesignToolClient eventId={eventId} />
 }
