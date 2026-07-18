@@ -10,6 +10,7 @@ import type { Participant, ParticipantRole, Media } from '@/payload-types'
 import type { QuickViewItem, BadgeColor } from '@/app/(frontend)/dash/components/QuickViewDrawer'
 import { Mail, Phone, MapPin, Building2, Briefcase, Globe, Calendar } from 'lucide-react'
 import { ParticipantsPageActions } from './ParticipantsPageActions'
+import { PageHeader } from '@/components/layout/page-header'
 
 export const metadata: Metadata = {
   title: 'All Participants',
@@ -128,15 +129,22 @@ export default async function AllParticipantsPage({
   const organizationId = organizationIds[0] != null ? String(organizationIds[0]) : null
 
   return (
-    <Team9WithEventCreate
-      title="All Participants"
-      description="Browse participants grouped by their role."
-      categories={categories}
-      members={members}
-      organizationId={organizationId}
-      eventId={eventId}
-      headerAction={<ParticipantsPageActions />}
-      organizationNumericId={organizationIds[0] ?? null}
-    />
+    <>
+      <PageHeader
+        title="All Participants"
+        description="Browse participants grouped by their role."
+        tooltip="All participants across events"
+      />
+      <Team9WithEventCreate
+        title="All Participants"
+        description="Browse participants grouped by their role."
+        categories={categories}
+        members={members}
+        organizationId={organizationId}
+        eventId={eventId}
+        headerAction={<ParticipantsPageActions />}
+        organizationNumericId={organizationIds[0] ?? null}
+      />
+    </>
   )
 }

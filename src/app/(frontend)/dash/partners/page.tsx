@@ -6,6 +6,7 @@ import { getCachedUserOrgIds } from '@/lib/cached-queries'
 import { getTwDashPartners } from './data'
 import { getTwDashEvents } from '../events/data'
 import { PartnersTable } from './PartnersTable'
+import { PageHeader } from '@/components/layout/page-header'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -34,10 +35,17 @@ export default async function AllPartnersPage({
   ])
 
   return (
-    <PartnersTable
-      partners={partners}
-      events={events.map((e) => ({ id: String(e.id), name: e.name }))}
-      selectedEventId={eventId}
-    />
+    <>
+      <PageHeader
+        title="All Partners"
+        description="Manage partners across all events."
+        tooltip="All partners across events"
+      />
+      <PartnersTable
+        partners={partners}
+        events={events.map((e) => ({ id: String(e.id), name: e.name }))}
+        selectedEventId={eventId}
+      />
+    </>
   )
 }
