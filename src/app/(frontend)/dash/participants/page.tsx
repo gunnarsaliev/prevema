@@ -4,6 +4,7 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { getCachedUserOrgIds, getCachedParticipantRoles } from '@/lib/cached-queries'
 import { getTwDashParticipants } from './data'
+import { getTwDashEvents } from '../events/data'
 import type { Metadata } from 'next'
 import { Team9WithEventCreate } from './Team9WithEventCreate'
 import type { Participant, ParticipantRole, Media } from '@/payload-types'
@@ -99,9 +100,10 @@ export default async function AllParticipantsPage({
   const userId = typeof user.id === 'number' ? user.id : Number(user.id)
   const organizationIds = await getCachedUserOrgIds(userId)
 
-  const [participants, participantRoles] = await Promise.all([
+  const [participants, participantRoles, events] = await Promise.all([
     getTwDashParticipants(userId, organizationIds, eventId),
     getCachedParticipantRoles(organizationIds),
+    getTwDashEvents(userId, organizationIds),
   ])
 
   const roleById = new Map(participantRoles.map((role) => [role.id, role as ParticipantRole]))
@@ -142,6 +144,7 @@ export default async function AllParticipantsPage({
         members={members}
         organizationId={organizationId}
         eventId={eventId}
+        events={events.map((e) => ({ id: String(e.id), name: e.name }))}
         headerAction={<ParticipantsPageActions />}
         organizationNumericId={organizationIds[0] ?? null}
       />
