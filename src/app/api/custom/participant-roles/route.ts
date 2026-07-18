@@ -14,28 +14,28 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url)
     const eventId = searchParams.get('event')
 
-    const where: any = { isActive: { equals: true } }
+    const where: any = { isActive: { not_equals: false } }
     if (eventId) {
       where.event = { equals: eventId }
     }
 
     const result = await payload.find({
-      collection: 'partner-types',
+      collection: 'participant-roles',
       where,
       limit: 100,
       depth: 0,
     })
 
-    const partnerTypes = result.docs.map((pt) => ({
-      id: pt.id,
-      name: pt.name,
+    const roles = result.docs.map((role) => ({
+      id: role.id,
+      name: role.name,
     }))
 
-    return NextResponse.json({ success: true, partnerTypes })
+    return NextResponse.json({ success: true, roles })
   } catch (error) {
     return NextResponse.json(
       {
-        error: 'Failed to load partner types',
+        error: 'Failed to load participant roles',
         details: error instanceof Error ? error.message : 'Unknown error',
       },
       { status: 500 },

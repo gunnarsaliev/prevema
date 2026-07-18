@@ -101,6 +101,37 @@ export default function ImageTemplateGenerator() {
   const [isLoading, setIsLoading] = useState(false)
   const [savedTemplates, setSavedTemplates] = useState<any[]>([])
 
+  // Participant roles and partner types for create mode
+  const [participantRoles, setParticipantRoles] = useState<{ id: number; name: string }[]>([])
+  const [partnerTypes, setPartnerTypes] = useState<{ id: number; name: string }[]>([])
+  const [selectedRoleIds, setSelectedRoleIds] = useState<number[]>([])
+  const [selectedTypeIds, setSelectedTypeIds] = useState<number[]>([])
+
+  useEffect(() => {
+    if (editMode.mode !== 'create') return
+    const controller = new AbortController()
+
+    Promise.all([
+      fetch('/api/custom/participant-roles', {
+        credentials: 'include',
+        signal: controller.signal,
+      }).then((r) => r.json()),
+      fetch('/api/custom/partner-types', {
+        credentials: 'include',
+        signal: controller.signal,
+      }).then((r) => r.json()),
+    ])
+      .then(([rolesResult, typesResult]) => {
+        if (rolesResult.roles) setParticipantRoles(rolesResult.roles)
+        if (typesResult.partnerTypes) setPartnerTypes(typesResult.partnerTypes)
+      })
+      .catch((err) => {
+        if (err.name !== 'AbortError') console.error('Failed to load roles/types:', err)
+      })
+
+    return () => controller.abort()
+  }, [editMode.mode])
+
   // Add memoization for expensive operations:
   const selectedElement = useMemo(
     () => currentElements.find((el) => el.id === currentSelectedElementId) ?? null,
@@ -752,6 +783,12 @@ export default function ImageTemplateGenerator() {
         width: selectedTemplate.width,
         height: selectedTemplate.height,
         elements: currentElements,
+        ...(editMode.mode === 'create' && selectedRoleIds.length > 0
+          ? { participantRole: selectedRoleIds }
+          : {}),
+        ...(editMode.mode === 'create' && selectedTypeIds.length > 0
+          ? { partnerType: selectedTypeIds }
+          : {}),
       }
 
       console.log('💾 Save - Background debug:', {
@@ -1187,6 +1224,53 @@ export default function ImageTemplateGenerator() {
             </option>
           ))}
         </select>
+
+        {/* Participant role and partner type selects — create mode only */}
+        {editMode.mode === 'create' && participantRoles.length > 0 && (
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-muted-foreground whitespace-nowrap">Roles</span>
+            <select
+              multiple
+              value={selectedRoleIds.map(String)}
+              onChange={(e) => {
+                const selected = Array.from(e.target.selectedOptions).map((o) => Number(o.value))
+                setSelectedRoleIds(selected)
+              }}
+              className="text-sm border border-input bg-background text-foreground rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
+              title="Select participant roles (Ctrl/Cmd+click for multiple)"
+              size={Math.min(participantRoles.length, 3)}
+            >
+              {participantRoles.map((role) => (
+                <option key={role.id} value={role.id}>
+                  {role.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {editMode.mode === 'create' && partnerTypes.length > 0 && (
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-muted-foreground whitespace-nowrap">Partner types</span>
+            <select
+              multiple
+              value={selectedTypeIds.map(String)}
+              onChange={(e) => {
+                const selected = Array.from(e.target.selectedOptions).map((o) => Number(o.value))
+                setSelectedTypeIds(selected)
+              }}
+              className="text-sm border border-input bg-background text-foreground rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
+              title="Select partner types (Ctrl/Cmd+click for multiple)"
+              size={Math.min(partnerTypes.length, 3)}
+            >
+              {partnerTypes.map((type) => (
+                <option key={type.id} value={type.id}>
+                  {type.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <div className="flex-1" />
 

@@ -58,14 +58,14 @@ export default function CreateDesignDrawer({
 
   useEffect(() => {
     if (!open) return
-    fetch(`/api/participant-roles?event=${eventId}`, { credentials: 'include' })
+    fetch(`/api/custom/participant-roles?event=${eventId}`, { credentials: 'include' })
       .then((r) => r.json())
       .then((data) => {
         if (data.success) setRoles(data.roles)
       })
       .catch(() => {})
 
-    fetch(`/api/partner-types?event=${eventId}`, { credentials: 'include' })
+    fetch(`/api/custom/partner-types?event=${eventId}`, { credentials: 'include' })
       .then((r) => r.json())
       .then((data) => {
         if (data.success) setPartnerTypes(data.partnerTypes)

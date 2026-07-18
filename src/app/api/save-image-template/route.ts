@@ -9,6 +9,9 @@ interface SaveTemplateRequest {
   isPublic?: boolean
   isPremium?: boolean
   organization: string
+  event?: number
+  participantRole?: number[]
+  partnerType?: number[]
   width: number
   height: number
   backgroundImage?: string // URL from existing media or base64
@@ -66,6 +69,9 @@ export async function POST(req: NextRequest) {
       isPublic,
       isPremium,
       organization,
+      event,
+      participantRole,
+      partnerType,
       width,
       height,
       backgroundImage,
@@ -241,6 +247,17 @@ export async function POST(req: NextRequest) {
     // Only add optional fields if they exist
     if (finalOrganization) {
       templateData.organization = finalOrganization
+    }
+    if (event) {
+      templateData.event = event
+    }
+    if (participantRole && participantRole.length > 0) {
+      const roleIds = participantRole.map(Number).filter((n) => !isNaN(n))
+      if (roleIds.length > 0) templateData.participantRole = roleIds
+    }
+    if (partnerType && partnerType.length > 0) {
+      const typeIds = partnerType.map(Number).filter((n) => !isNaN(n))
+      if (typeIds.length > 0) templateData.partnerType = typeIds
     }
     if (backgroundImageId) {
       templateData.backgroundImage = backgroundImageId
