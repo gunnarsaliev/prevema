@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { QuickViewDrawer } from '@/app/(frontend)/dash/components/QuickViewDrawer'
 import type { QuickViewItem } from '@/app/(frontend)/dash/components/QuickViewDrawer'
 import { GenerateWithPrevemaDrawer } from '@/app/(frontend)/dash/partners/GenerateWithPrevemaDrawer'
+import type { AvailablePartner } from '@/app/(frontend)/dash/partners/GenerateWithPrevemaDrawer'
 import { CreatePartnerTypeDrawer } from '@/app/(frontend)/dash/partners/create/CreatePartnerTypeDrawer'
 import { CreatePartnerDrawer } from '@/app/(frontend)/dash/partners/create/CreatePartnerDrawer'
 import { ScrollableTabsList } from '@/components/shadcnblocks/scrollable-tabslist'
@@ -83,6 +84,18 @@ const Partners9 = ({
   const designPartnerTypeIds = useMemo(
     () => (selectedPartnerTypeId != null ? [selectedPartnerTypeId] : []),
     [selectedPartnerTypeId],
+  )
+  const availablePartners = useMemo(
+    () =>
+      members
+        .filter((m) => m.detailItem?.id != null && m.partnerTypeId != null)
+        .map<AvailablePartner>((m) => ({
+          id: m.detailItem!.id as number,
+          name: m.name,
+          partnerTypeId: m.partnerTypeId!,
+          partnerTypeName: m.categories,
+        })),
+    [members],
   )
 
   useEffect(() => {
@@ -313,6 +326,7 @@ const Partners9 = ({
         partnerIds={designPartnerIds}
         organizationId={organizationId ?? null}
         partnerTypeIds={designPartnerTypeIds}
+        availablePartners={availablePartners}
       />
       {eventId && selectedPartnerTypeId != null && (
         <CreatePartnerDrawer

@@ -1,7 +1,14 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { AlertCircle, CheckCircle2, Image as ImageIcon, Loader2, XCircle } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronLeft,
+  Image as ImageIcon,
+  Loader2,
+  XCircle,
+} from 'lucide-react'
 import {
   Sheet,
   SheetContent,
@@ -12,6 +19,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
+import { cn } from '@/lib/utils'
 
 interface ImageTemplateRole {
   id: number | string
@@ -39,12 +48,20 @@ type RunResult =
   | { kind: 'partial'; message: string; details?: string }
   | { kind: 'error'; message: string; details?: string }
 
+export interface AvailablePartner {
+  id: number
+  name: string
+  partnerTypeId?: number | null
+  partnerTypeName?: string | null
+}
+
 interface GenerateWithPrevemaDrawerProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   partnerIds: string[]
   organizationId: string | null
   partnerTypeIds: (number | string)[]
+  availablePartners?: AvailablePartner[]
 }
 
 export function GenerateWithPrevemaDrawer({
@@ -53,7 +70,10 @@ export function GenerateWithPrevemaDrawer({
   partnerIds,
   organizationId,
   partnerTypeIds,
+  availablePartners,
 }: GenerateWithPrevemaDrawerProps) {
+  const selectionMode = availablePartners != null && availablePartners.length > 0
+
   const [imageTemplates, setImageTemplates] = useState<ImageTemplate[]>([])
   const [loadingImage, setLoadingImage] = useState(false)
 
@@ -61,13 +81,52 @@ export function GenerateWithPrevemaDrawer({
   const [imageProgress, setImageProgress] = useState<ImageProgress | null>(null)
   const [result, setResult] = useState<RunResult | null>(null)
 
+  const [step, setStep] = useState<'template' | 'partners'>('template')
+  const [selectedTemplate, setSelectedTemplate] = useState<ImageTemplate | null>(null)
+  const [selectedPartnerIds, setSelectedPartnerIds] = useState<string[]>([])
+  const [selectedTypeIds, setSelectedTypeIds] = useState<(number | string)[]>([])
+
+  const types = useMemo(() => {
+    if (!selectionMode) return []
+    const map = new Map<string, { id: number | string; name: string }>()
+    for (const p of availablePartners!) {
+      if (p.partnerTypeId == null) continue
+      const key = String(p.partnerTypeId)
+      if (!map.has(key)) map.set(key, { id: p.partnerTypeId, name: p.partnerTypeName || 'Unknown type' })
+    }
+    return Array.from(map.values())
+  }, [availablePartners, selectionMode])
+
+  const filteredPartners = useMemo(() => {
+    if (!selectionMode) return []
+    if (selectedTypeIds.length === 0) return availablePartners!
+    return availablePartners!.filter(
+      (p) => p.partnerTypeId != null && selectedTypeIds.includes(p.partnerTypeId),
+    )
+  }, [availablePartners, selectedTypeIds, selectionMode])
+
+  const effectivePartnerIds = selectionMode ? selectedPartnerIds : partnerIds
+
   useEffect(() => {
     if (!open) {
       setBusyTemplateId(null)
       setImageProgress(null)
       setResult(null)
+      setStep('template')
+      setSelectedTemplate(null)
+      setSelectedPartnerIds(partnerIds)
+      setSelectedTypeIds(partnerTypeIds)
     }
-  }, [open])
+  }, [open, partnerIds, partnerTypeIds])
+
+  useEffect(() => {
+    setSelectedPartnerIds((prev) =>
+      prev.filter((pid) => {
+        const p = availablePartners?.find((ap) => String(ap.id) === pid)
+        return p?.partnerTypeId == null || selectedTypeIds.includes(p.partnerTypeId)
+      }),
+    )
+  }, [selectedTypeIds, availablePartners])
 
   useEffect(() => {
     if (!open || !organizationId) return
@@ -96,10 +155,30 @@ export function GenerateWithPrevemaDrawer({
 
   const isBusy = busyTemplateId !== null
 
+  const toggleType = (id: number | string) => {
+    setSelectedTypeIds((prev) => (prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]))
+  }
+
+  const togglePartner = (id: string) => {
+    setSelectedPartnerIds((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]))
+  }
+
+  const toggleAllPartners = () => {
+    if (
+      filteredPartners.length > 0 &&
+      filteredPartners.every((p) => selectedPartnerIds.includes(String(p.id)))
+    ) {
+      setSelectedPartnerIds([])
+    } else {
+      setSelectedPartnerIds(filteredPartners.map((p) => String(p.id)))
+    }
+  }
+
   const handleGenerateImage = async (template: ImageTemplate) => {
+    if (effectivePartnerIds.length === 0) return
     setBusyTemplateId(String(template.id))
     setResult(null)
-    setImageProgress({ current: 0, total: partnerIds.length })
+    setImageProgress({ current: 0, total: effectivePartnerIds.length })
 
     try {
       const [{ ClientImageGenerationService }, { ClientZipArchiveService }] = await Promise.all([
@@ -108,7 +187,7 @@ export function GenerateWithPrevemaDrawer({
       ])
 
       const partners = await Promise.all(
-        partnerIds.map((id) =>
+        effectivePartnerIds.map((id) =>
           fetch(`/api/partners/${id}?depth=2`, { credentials: 'include' }).then((r) => r.json()),
         ),
       )
@@ -181,40 +260,141 @@ export function GenerateWithPrevemaDrawer({
     }
   }
 
-  const count = partnerIds.length
-
   return (
     <Sheet open={open} onOpenChange={(o) => (!isBusy || o ? onOpenChange(o) : null)}>
       <SheetContent side="right" className="w-full sm:max-w-lg flex flex-col p-0">
         <SheetHeader className="border-b px-5 py-4">
           <SheetTitle>Create design</SheetTitle>
           <SheetDescription>
-            Generating for {count} partner{count !== 1 ? 's' : ''}.
+            {step === 'template'
+              ? 'Select a design template.'
+              : `${effectivePartnerIds.length} partner${effectivePartnerIds.length !== 1 ? 's' : ''} selected.`}
           </SheetDescription>
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-          <div className="space-y-2">
-            {loadingImage ? (
-              <LoadingState label="Loading image templates…" />
-            ) : imageTemplates.length === 0 ? (
-              <EmptyState message="No image templates found for this partner type." />
-            ) : (
-              imageTemplates.map((t) => (
-                <TemplateRow
-                  key={t.id}
-                  title={t.name}
-                  subtitle={t.width && t.height ? `${t.width} × ${t.height} px` : undefined}
-                  preview={t.previewImage || undefined}
-                  tags={t.partnerType?.map((r) => ({ label: r.name }))}
-                  actionLabel="Generate"
-                  onAction={() => handleGenerateImage(t)}
-                  disabled={isBusy}
-                  busy={busyTemplateId === String(t.id)}
-                />
-              ))
-            )}
-          </div>
+          {step === 'template' ? (
+            <div className="space-y-2">
+              {loadingImage ? (
+                <LoadingState label="Loading image templates…" />
+              ) : imageTemplates.length === 0 ? (
+                <EmptyState message="No image templates found for this partner type." />
+              ) : (
+                imageTemplates.map((t) => (
+                  <TemplateRow
+                    key={t.id}
+                    title={t.name}
+                    subtitle={t.width && t.height ? `${t.width} × ${t.height} px` : undefined}
+                    preview={t.previewImage || undefined}
+                    tags={t.partnerType?.map((r) => ({ label: r.name }))}
+                    actionLabel="Select"
+                    onAction={() => {
+                      setSelectedTemplate(t)
+                      setStep('partners')
+                    }}
+                    disabled={false}
+                    busy={false}
+                  />
+                ))
+              )}
+            </div>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={() => { setStep('template'); setSelectedTemplate(null) }}
+              >
+                <ChevronLeft className="mr-2 size-4" />
+                Back to templates{selectedTemplate && ` (${selectedTemplate.name})`}
+              </Button>
+
+              {selectionMode && (
+                <>
+                  {types.length > 0 && (
+                    <div className="space-y-3">
+                      <p className="text-sm font-medium">Partner types</p>
+                      <div className="flex flex-wrap gap-2">
+                        {types.map((type) => {
+                          const selected = selectedTypeIds.includes(type.id)
+                          return (
+                            <button
+                              key={String(type.id)}
+                              type="button"
+                              onClick={() => toggleType(type.id)}
+                              className={cn(
+                                'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                                selected
+                                  ? 'border-primary bg-primary text-primary-foreground'
+                                  : 'border-input bg-background text-muted-foreground hover:bg-accent',
+                              )}
+                            >
+                              {type.name}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm font-medium">Partners</p>
+                      <button
+                        type="button"
+                        onClick={toggleAllPartners}
+                        className="text-xs text-primary hover:underline"
+                      >
+                        {filteredPartners.length > 0 &&
+                        filteredPartners.every((p) => selectedPartnerIds.includes(String(p.id)))
+                          ? 'Deselect all'
+                          : 'Select all'}
+                      </button>
+                    </div>
+                    <div className="max-h-60 space-y-2 overflow-y-auto rounded-md border p-2">
+                      {filteredPartners.length === 0 ? (
+                        <p className="py-4 text-center text-sm text-muted-foreground">
+                          No partners match the selected types.
+                        </p>
+                      ) : (
+                        filteredPartners.map((p) => (
+                          <label
+                            key={p.id}
+                            className="flex cursor-pointer items-center gap-2 rounded-md p-2 hover:bg-accent"
+                          >
+                            <Checkbox
+                              checked={selectedPartnerIds.includes(String(p.id))}
+                              onCheckedChange={() => togglePartner(String(p.id))}
+                            />
+                            <span className="text-sm">{p.name}</span>
+                            {p.partnerTypeName && (
+                              <Badge variant="secondary" className="ml-auto text-[10px]">
+                                {p.partnerTypeName}
+                              </Badge>
+                            )}
+                          </label>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <div className="flex items-center justify-between pt-2">
+                <span className="text-sm text-muted-foreground">
+                  {effectivePartnerIds.length} partner{effectivePartnerIds.length !== 1 ? 's' : ''} selected
+                </span>
+                <Button
+                  onClick={() => selectedTemplate && handleGenerateImage(selectedTemplate)}
+                  disabled={isBusy || effectivePartnerIds.length === 0 || !selectedTemplate}
+                >
+                  {isBusy ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+                  Generate
+                </Button>
+              </div>
+            </>
+          )}
 
           {imageProgress && busyTemplateId && (
             <ProgressBlock
