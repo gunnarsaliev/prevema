@@ -83,7 +83,8 @@ export function GenerateWithPrevemaDrawer({
   const [imageProgress, setImageProgress] = useState<ImageProgress | null>(null)
   const [result, setResult] = useState<RunResult | null>(null)
 
-  const [showSelection, setShowSelection] = useState(selectionMode)
+  const [step, setStep] = useState<'template' | 'participants'>('template')
+  const [selectedTemplate, setSelectedTemplate] = useState<ImageTemplate | null>(null)
   const [selectedRoleIds, setSelectedRoleIds] = useState<(number | string)[]>([])
   const [selectedParticipantIds, setSelectedParticipantIds] = useState<string[]>([])
 
@@ -125,11 +126,12 @@ export function GenerateWithPrevemaDrawer({
       setBusyTemplateId(null)
       setImageProgress(null)
       setResult(null)
-      setShowSelection(selectionMode)
+      setStep('template')
+      setSelectedTemplate(null)
       setSelectedRoleIds(participantRoleIds)
       setSelectedParticipantIds(participantIds)
     }
-  }, [open, selectionMode, participantIds, participantRoleIds])
+  }, [open, participantIds, participantRoleIds])
 
   useEffect(() => {
     if (!open || !organizationId) return
@@ -138,8 +140,8 @@ export function GenerateWithPrevemaDrawer({
       setLoadingImage(true)
       try {
         const roleFilter =
-          effectiveParticipantRoleIds.length > 0
-            ? `&participantRoles=${effectiveParticipantRoleIds.join(',')}`
+          participantRoleIds.length > 0
+            ? `&participantRoles=${participantRoleIds.join(',')}`
             : ''
         const res = await fetch(
           `/api/load-image-templates?organization=${organizationId}${roleFilter}`,
@@ -156,7 +158,7 @@ export function GenerateWithPrevemaDrawer({
     }
 
     void fetchImage()
-  }, [open, organizationId, effectiveParticipantRoleIds])
+  }, [open, organizationId, participantRoleIds])
 
   const isBusy = busyTemplateId !== null
 
@@ -278,120 +280,26 @@ export function GenerateWithPrevemaDrawer({
     }
   }
 
-  const count = effectiveParticipantIds.length
-
   return (
     <Sheet open={open} onOpenChange={(o) => (!isBusy || o ? onOpenChange(o) : null)}>
       <SheetContent side="right" className="w-full sm:max-w-lg flex flex-col p-0">
         <SheetHeader className="border-b px-5 py-4">
           <SheetTitle>Create design</SheetTitle>
           <SheetDescription>
-            {selectionMode && showSelection
-              ? 'Select roles and participants, then choose a template.'
-              : `Generating for ${count} participant${count !== 1 ? 's' : ''}.`}
+            {step === 'template'
+              ? 'Select a design template.'
+              : `${effectiveParticipantIds.length} participant${effectiveParticipantIds.length !== 1 ? 's' : ''} selected.`}
           </SheetDescription>
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-          {selectionMode && showSelection ? (
+          {step === 'template' ? (
             <>
-              <div className="space-y-3">
-                <p className="text-sm font-medium">Participant roles</p>
-                <div className="flex flex-wrap gap-2">
-                  {roles.map((role) => {
-                    const selected = selectedRoleIds.includes(role.id)
-                    return (
-                      <button
-                        key={String(role.id)}
-                        type="button"
-                        onClick={() => toggleRole(role.id)}
-                        className={cn(
-                          'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                          selected
-                            ? 'border-primary bg-primary text-primary-foreground'
-                            : 'border-input bg-background text-muted-foreground hover:bg-accent',
-                        )}
-                      >
-                        {role.name}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium">Participants</p>
-                  <button
-                    type="button"
-                    onClick={toggleAllParticipants}
-                    className="text-xs text-primary hover:underline"
-                  >
-                    {filteredParticipants.length > 0 &&
-                    filteredParticipants.every((p) => selectedParticipantIds.includes(String(p.id)))
-                      ? 'Deselect all'
-                      : 'Select all'}
-                  </button>
-                </div>
-
-                <div className="max-h-60 space-y-2 overflow-y-auto rounded-md border p-2">
-                  {filteredParticipants.length === 0 ? (
-                    <p className="py-4 text-center text-sm text-muted-foreground">
-                      No participants match the selected roles.
-                    </p>
-                  ) : (
-                    filteredParticipants.map((p) => (
-                      <label
-                        key={p.id}
-                        className="flex cursor-pointer items-center gap-2 rounded-md p-2 hover:bg-accent"
-                      >
-                        <Checkbox
-                          checked={selectedParticipantIds.includes(String(p.id))}
-                          onCheckedChange={() => toggleParticipant(String(p.id))}
-                        />
-                        <span className="text-sm">{p.name}</span>
-                        {p.roleName && (
-                          <Badge variant="secondary" className="ml-auto text-[10px]">
-                            {p.roleName}
-                          </Badge>
-                        )}
-                      </label>
-                    ))
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-2">
-                <span className="text-sm text-muted-foreground">
-                  {selectedParticipantIds.length} selected
-                </span>
-                <Button
-                  onClick={() => setShowSelection(false)}
-                  disabled={selectedParticipantIds.length === 0}
-                >
-                  Continue
-                </Button>
-              </div>
-            </>
-          ) : (
-            <>
-              {selectionMode && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full"
-                  onClick={() => setShowSelection(true)}
-                >
-                  <ChevronLeft className="mr-2 size-4" />
-                  Change selection ({selectedParticipantIds.length})
-                </Button>
-              )}
-
               <div className="space-y-2">
                 {loadingImage ? (
                   <LoadingState label="Loading image templates…" />
                 ) : imageTemplates.length === 0 ? (
-                  <EmptyState message="No image templates found for this participant role." />
+                  <EmptyState message="No image templates found for this event." />
                 ) : (
                   imageTemplates.map((t) => (
                     <TemplateRow
@@ -400,13 +308,112 @@ export function GenerateWithPrevemaDrawer({
                       subtitle={t.width && t.height ? `${t.width} × ${t.height} px` : undefined}
                       preview={t.previewImage || undefined}
                       tags={t.participantRole?.map((r) => ({ label: r.name }))}
-                      actionLabel="Generate"
-                      onAction={() => handleGenerateImage(t)}
-                      disabled={isBusy || effectiveParticipantIds.length === 0}
-                      busy={busyTemplateId === String(t.id)}
+                      actionLabel="Select"
+                      onAction={() => {
+                        setSelectedTemplate(t)
+                        setStep('participants')
+                      }}
+                      disabled={false}
+                      busy={false}
                     />
                   ))
                 )}
+              </div>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={() => { setStep('template'); setSelectedTemplate(null) }}
+              >
+                <ChevronLeft className="mr-2 size-4" />
+                Back to templates
+                {selectedTemplate && ` (${selectedTemplate.name})`}
+              </Button>
+
+              {selectionMode && (
+                <>
+                  <div className="space-y-3">
+                    <p className="text-sm font-medium">Participant roles</p>
+                    <div className="flex flex-wrap gap-2">
+                      {roles.map((role) => {
+                        const selected = selectedRoleIds.includes(role.id)
+                        return (
+                          <button
+                            key={String(role.id)}
+                            type="button"
+                            onClick={() => toggleRole(role.id)}
+                            className={cn(
+                              'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                              selected
+                                ? 'border-primary bg-primary text-primary-foreground'
+                                : 'border-input bg-background text-muted-foreground hover:bg-accent',
+                            )}
+                          >
+                            {role.name}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm font-medium">Participants</p>
+                      <button
+                        type="button"
+                        onClick={toggleAllParticipants}
+                        className="text-xs text-primary hover:underline"
+                      >
+                        {filteredParticipants.length > 0 &&
+                        filteredParticipants.every((p) => selectedParticipantIds.includes(String(p.id)))
+                          ? 'Deselect all'
+                          : 'Select all'}
+                      </button>
+                    </div>
+
+                    <div className="max-h-60 space-y-2 overflow-y-auto rounded-md border p-2">
+                      {filteredParticipants.length === 0 ? (
+                        <p className="py-4 text-center text-sm text-muted-foreground">
+                          No participants match the selected roles.
+                        </p>
+                      ) : (
+                        filteredParticipants.map((p) => (
+                          <label
+                            key={p.id}
+                            className="flex cursor-pointer items-center gap-2 rounded-md p-2 hover:bg-accent"
+                          >
+                            <Checkbox
+                              checked={selectedParticipantIds.includes(String(p.id))}
+                              onCheckedChange={() => toggleParticipant(String(p.id))}
+                            />
+                            <span className="text-sm">{p.name}</span>
+                            {p.roleName && (
+                              <Badge variant="secondary" className="ml-auto text-[10px]">
+                                {p.roleName}
+                              </Badge>
+                            )}
+                          </label>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <div className="flex items-center justify-between pt-2">
+                <span className="text-sm text-muted-foreground">
+                  {effectiveParticipantIds.length} participant{effectiveParticipantIds.length !== 1 ? 's' : ''} selected
+                </span>
+                <Button
+                  onClick={() => selectedTemplate && handleGenerateImage(selectedTemplate)}
+                  disabled={isBusy || effectiveParticipantIds.length === 0 || !selectedTemplate}
+                >
+                  {isBusy ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
+                  Generate
+                </Button>
               </div>
             </>
           )}
