@@ -245,6 +245,8 @@ interface Team9Props {
   className?: string
   organizationId?: string | null
   eventId?: string
+  /** When provided, replaces the built-in CreateParticipantRoleDrawer for the "Create new" tab. */
+  onCreateTab?: (onCreated: (item: { name: string; id: number }) => void) => void
 }
 
 const Team9 = ({
@@ -256,6 +258,7 @@ const Team9 = ({
   className,
   organizationId,
   eventId,
+  onCreateTab,
 }: Team9Props) => {
   const CREATE_TAB = '__create__'
 
@@ -271,7 +274,15 @@ const Team9 = ({
 
   const handleTabChange = (value: string) => {
     if (value === CREATE_TAB) {
-      setCreateRoleOpen(true)
+      if (onCreateTab) {
+        onCreateTab((item) => {
+          setExtraCategories((prev) => [...prev, { name: item.name, id: item.id }])
+          setSelectedCategory(item.name)
+          router.refresh()
+        })
+      } else {
+        setCreateRoleOpen(true)
+      }
       return
     }
     setSelectedCategory(value)

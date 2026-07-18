@@ -2,14 +2,13 @@ import { headers as getHeaders } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
-import { getCachedUserOrgIds } from '@/lib/cached-queries'
+import { getCachedUserOrgIds, getCachedParticipantRoles } from '@/lib/cached-queries'
 import { getTwDashParticipants } from './data'
-import { getTwDashPartners } from '../partners/data'
 import type { Metadata } from 'next'
-import { Team9 } from '@/components/team9'
-import type { Participant, Partner, Media, Event } from '@/payload-types'
+import { Team9WithEventCreate } from './Team9WithEventCreate'
+import type { Participant, ParticipantRole, Media } from '@/payload-types'
 import type { QuickViewItem, BadgeColor } from '@/app/(frontend)/dash/components/QuickViewDrawer'
-import { Mail, Phone, MapPin, Building2, Briefcase, Globe, Calendar, User } from 'lucide-react'
+import { Mail, Phone, MapPin, Building2, Briefcase, Globe, Calendar } from 'lucide-react'
 import { ParticipantsPageActions } from './ParticipantsPageActions'
 
 export const metadata: Metadata = {
@@ -18,11 +17,22 @@ export const metadata: Metadata = {
 
 const FALLBACK_AVATAR = 'https://deifkwefumgah.cloudfront.net/shadcnblocks/block/avatar-1.webp'
 
-function getEventName(event: unknown): string {
-  if (typeof event === 'object' && event !== null && 'name' in event) {
-    return (event as Event).name ?? 'Unknown event'
+function getRoleId(participant: Participant): number | null {
+  const role = participant.participantRole
+  return typeof role === 'object' && role !== null ? (role as ParticipantRole).id : Number(role)
+}
+
+function getRoleName(participant: Participant): string {
+  const role = participant.participantRole
+  return typeof role === 'object' && role !== null ? (role as ParticipantRole).name : String(role)
+}
+
+function getImageUrl(participant: Participant): string {
+  const image = participant.imageUrl
+  if (typeof image === 'object' && image !== null && 'url' in image) {
+    return (image as Media).url as string
   }
-  return 'Unknown event'
+  return FALLBACK_AVATAR
 }
 
 function statusColor(status: Participant['status']): BadgeColor {
@@ -34,16 +44,7 @@ function statusColor(status: Participant['status']): BadgeColor {
   }
 }
 
-function partnerStatusColor(status: Partner['status']): BadgeColor {
-  switch (status) {
-    case 'confirmed': return 'green'
-    case 'contacted': return 'blue'
-    case 'declined': return 'red'
-    default: return 'zinc'
-  }
-}
-
-function participantToQuickViewItem(participant: Participant, eventName: string): QuickViewItem {
+function participantToQuickViewItem(participant: Participant, roleName: string): QuickViewItem {
   const fields: NonNullable<QuickViewItem['fields']> = []
   fields.push({ icon: <Mail className="size-4" />, text: participant.email })
   if (participant.phoneNumber) fields.push({ icon: <Phone className="size-4" />, text: participant.phoneNumber })
@@ -68,61 +69,16 @@ function participantToQuickViewItem(participant: Participant, eventName: string)
     })
   }
 
-  const image = participant.imageUrl
-  const imageUrl =
-    typeof image === 'object' && image !== null && 'url' in image
-      ? ((image as Media).url ?? FALLBACK_AVATAR)
-      : FALLBACK_AVATAR
-
   return {
     id: participant.id,
     title: participant.name,
-    subtitle: eventName,
-    imageUrl,
+    subtitle: roleName,
+    imageUrl: getImageUrl(participant),
     badges,
     fields,
     sections,
     detailHref: `/dash/participants/${participant.id}`,
     editHref: `/dash/participants/${participant.id}/edit`,
-  }
-}
-
-function partnerToQuickViewItem(partner: Partner, eventName: string): QuickViewItem {
-  const fields: NonNullable<QuickViewItem['fields']> = []
-  fields.push({ icon: <User className="size-4" />, text: partner.contactPerson })
-  fields.push({ icon: <Mail className="size-4" />, text: partner.contactEmail })
-  if (partner.fieldOfExpertise) fields.push({ icon: <Briefcase className="size-4" />, text: partner.fieldOfExpertise })
-  if (partner.companyWebsiteUrl) fields.push({ icon: <Globe className="size-4" />, text: partner.companyWebsiteUrl })
-  if (partner.registrationDate) fields.push({ icon: <Calendar className="size-4" />, text: new Date(partner.registrationDate).toLocaleDateString() })
-
-  const sections: NonNullable<QuickViewItem['sections']> = []
-  if (partner.companyDescription) sections.push({ title: 'About', content: partner.companyDescription })
-  if (partner.additionalNotes) sections.push({ title: 'Internal Notes', content: partner.additionalNotes })
-
-  const badges: NonNullable<QuickViewItem['badges']> = []
-  if (partner.status) {
-    badges.push({
-      label: partner.status.replace(/\b\w/g, (c) => c.toUpperCase()),
-      color: partnerStatusColor(partner.status),
-    })
-  }
-
-  const logo = partner.companyLogo
-  const imageUrl =
-    typeof logo === 'object' && logo !== null && 'url' in logo
-      ? ((logo as Media).url ?? partner.companyLogoUrl ?? FALLBACK_AVATAR)
-      : partner.companyLogoUrl ?? FALLBACK_AVATAR
-
-  return {
-    id: partner.id,
-    title: partner.companyName,
-    subtitle: eventName,
-    imageUrl,
-    badges,
-    fields,
-    sections,
-    detailHref: `/dash/partners/${partner.id}`,
-    editHref: `/dash/partners/${partner.id}/edit`,
   }
 }
 
@@ -142,59 +98,45 @@ export default async function AllParticipantsPage({
   const userId = typeof user.id === 'number' ? user.id : Number(user.id)
   const organizationIds = await getCachedUserOrgIds(userId)
 
-  const [participants, partners] = await Promise.all([
+  const [participants, participantRoles] = await Promise.all([
     getTwDashParticipants(userId, organizationIds, eventId),
-    getTwDashPartners(userId, organizationIds, eventId),
+    getCachedParticipantRoles(organizationIds),
   ])
 
-  const participantMembers = participants.map((participant) => {
-    const eventName = getEventName(participant.event)
+  const roleById = new Map(participantRoles.map((role) => [role.id, role as ParticipantRole]))
+
+  function resolveRoleName(participant: Participant): string {
+    const id = getRoleId(participant)
+    return id ? (roleById.get(id)?.name ?? getRoleName(participant)) : getRoleName(participant)
+  }
+
+  const categories = Array.from(new Set(participants.map(resolveRoleName))).sort()
+
+  const members = participants.map((participant) => {
+    const roleName = resolveRoleName(participant)
     return {
       name: participant.name,
-      image:
-        typeof participant.imageUrl === 'object' &&
-        participant.imageUrl !== null &&
-        'url' in participant.imageUrl
-          ? ((participant.imageUrl as Media).url ?? FALLBACK_AVATAR)
-          : FALLBACK_AVATAR,
-      role: eventName,
+      image: getImageUrl(participant),
+      role: roleName,
       detailHref: `/dash/participants/${participant.id}`,
-      detailItem: participantToQuickViewItem(participant, eventName),
-      categories: eventName,
-      roleId: null,
+      detailItem: participantToQuickViewItem(participant, roleName),
+      categories: roleName,
+      roleId: getRoleId(participant),
     }
   })
 
-  const partnerMembers = partners.map((partner) => {
-    const eventName = getEventName(partner.event)
-    const logo = partner.companyLogo
-    const image =
-      typeof logo === 'object' && logo !== null && 'url' in logo
-        ? ((logo as Media).url ?? partner.companyLogoUrl ?? FALLBACK_AVATAR)
-        : partner.companyLogoUrl ?? FALLBACK_AVATAR
-    return {
-      name: partner.companyName,
-      image,
-      role: eventName,
-      detailHref: `/dash/partners/${partner.id}`,
-      detailItem: partnerToQuickViewItem(partner, eventName),
-      categories: eventName,
-      roleId: null,
-    }
-  })
-
-  const members = [...participantMembers, ...partnerMembers]
-  const categories = Array.from(new Set(members.map((m) => m.categories))).sort()
+  const organizationId = organizationIds[0] != null ? String(organizationIds[0]) : null
 
   return (
-    <Team9
-      title="All Participants & Partners"
-      description="Browse all participants and partners grouped by event."
+    <Team9WithEventCreate
+      title="All Participants"
+      description="Browse participants grouped by their role."
       categories={categories}
       members={members}
-      organizationId={organizationIds[0] != null ? String(organizationIds[0]) : null}
+      organizationId={organizationId}
       eventId={eventId}
       headerAction={<ParticipantsPageActions />}
+      organizationNumericId={organizationIds[0] ?? null}
     />
   )
 }
