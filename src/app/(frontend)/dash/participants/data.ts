@@ -42,7 +42,7 @@ export const getTwDashParticipants = cache(
         return docs as Participant[]
       },
       ['tw-dash-participants', userId.toString(), cacheKey],
-      { revalidate: 30, tags },
+      { revalidate: 300, tags },
     )
 
     return cachedFetch()

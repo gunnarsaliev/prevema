@@ -1,50 +1,39 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useState, useTransition, useEffect } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { Plus } from 'lucide-react'
-import { Team9 } from '@/components/team9'
 import { CreateEventDrawer } from './CreateEventDrawer'
 import { ScrollableTabsList } from '@/components/shadcnblocks/scrollable-tabslist'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
-import type { QuickViewItem } from '@/app/(frontend)/dash/components/QuickViewDrawer'
-
-interface Member {
-  name: string
-  image: string
-  role: string
-  detailHref?: string
-  detailItem?: QuickViewItem
-  categories: string
-  roleId?: number | null
-}
 
 interface EventOption {
   id: string
   name: string
 }
 
-interface Team9WithEventCreateProps {
-  categories: string[]
-  members: Member[]
-  title?: string
-  description?: string
-  headerAction?: React.ReactNode
-  organizationId?: string | null
-  organizationNumericId?: number | null
-  eventId?: string
-  events?: EventOption[]
+interface RoleOption {
+  id: string
+  name: string
 }
 
-const CREATE_EVENT_TAB = '__create_event__'
+interface EventTabsShellProps {
+  eventId?: string
+  events?: EventOption[]
+  roles?: RoleOption[]
+  selectedRoleId?: string
+  organizationNumericId?: number | null
+  children: React.ReactNode
+}
 
-export function Team9WithEventCreate({
-  organizationNumericId,
+/** Renders the event tabs immediately; children (the participant grid) can suspend independently. */
+export function EventTabsShell({
   eventId,
   events = [],
-  ...props
-}: Team9WithEventCreateProps) {
+  organizationNumericId,
+  children,
+}: EventTabsShellProps) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -54,13 +43,30 @@ export function Team9WithEventCreate({
     ((item: { name: string; id: number }) => void) | null
   >(null)
   const [extraEvents, setExtraEvents] = useState<EventOption[]>([])
+  const [optimisticEventId, setOptimisticEventId] = useState<string | null>(null)
+  const [, startTransition] = useTransition()
 
   const allEvents = [...events, ...extraEvents.filter((e) => !events.some((ev) => ev.id === e.id))]
+  const selectedEventId = optimisticEventId ?? eventId ?? (allEvents[0]?.id ?? '')
 
-  const selectedEventId = eventId ?? (allEvents[0]?.id ?? '')
+  useEffect(() => {
+    if (optimisticEventId && optimisticEventId === eventId) {
+      setOptimisticEventId(null)
+    }
+  }, [eventId, optimisticEventId])
+
+  const navigateToEvent = (id: string) => {
+    const params = new URLSearchParams(searchParams.toString())
+    params.set('eventId', id)
+    params.delete('roleId')
+    setOptimisticEventId(id)
+    startTransition(() => {
+      router.push(`${pathname}?${params.toString()}`)
+    })
+  }
 
   const handleEventTabChange = (value: string) => {
-    if (value === CREATE_EVENT_TAB) {
+    if (value === '__create_event__') {
       setPendingOnCreated(() => (item: { name: string; id: number }) => {
         const newEvent = { id: String(item.id), name: item.name }
         setExtraEvents((prev) => [...prev, newEvent])
@@ -71,20 +77,6 @@ export function Team9WithEventCreate({
     }
     navigateToEvent(value)
   }
-
-  const navigateToEvent = (id: string) => {
-    const params = new URLSearchParams(searchParams.toString())
-    params.set('eventId', id)
-    router.push(`${pathname}?${params.toString()}`)
-  }
-
-  const handleCreateTab = useCallback(
-    (onCreated: (item: { name: string; id: number }) => void) => {
-      setPendingOnCreated(() => onCreated)
-      setDrawerOpen(true)
-    },
-    [],
-  )
 
   return (
     <>
@@ -113,7 +105,7 @@ export function Team9WithEventCreate({
                   </TabsTrigger>
                 ))}
                 <TabsTrigger
-                  value={CREATE_EVENT_TAB}
+                  value="__create_event__"
                   className="relative flex flex-col items-center gap-2 overflow-visible whitespace-nowrap !shadow-none data-[state=active]:text-foreground"
                 >
                   <span className="flex items-center gap-1">
@@ -128,7 +120,7 @@ export function Team9WithEventCreate({
         </div>
       )}
 
-      <Team9 {...props} eventId={selectedEventId} onCreateTab={handleCreateTab} />
+      {children}
 
       <CreateEventDrawer
         open={drawerOpen}

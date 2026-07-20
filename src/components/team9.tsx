@@ -1,13 +1,11 @@
 'use client'
 
-import { Check, Copy, ExternalLink, MoreHorizontal, Plus, SearchIcon, Share2 } from 'lucide-react'
+import { MoreHorizontal, Plus, SearchIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { QuickViewDrawer } from '@/app/(frontend)/dash/components/QuickViewDrawer'
 import type { QuickViewItem } from '@/app/(frontend)/dash/components/QuickViewDrawer'
-import { GenerateWithPrevemaDrawer } from '@/app/(frontend)/dash/participants/GenerateWithPrevemaDrawer'
-import type { AvailableParticipant } from '@/app/(frontend)/dash/participants/GenerateWithPrevemaDrawer'
 import { CreateParticipantRoleDrawer } from '@/app/(frontend)/dash/participants/create/CreateParticipantRoleDrawer'
 import { CreateParticipantDrawer } from '@/app/(frontend)/dash/participants/create/CreateParticipantDrawer'
 import { ScrollableTabsList } from '@/components/shadcnblocks/scrollable-tabslist'
@@ -241,12 +239,16 @@ interface Team9Props {
   members?: Member[]
   title?: string
   description?: string
-  headerAction?: React.ReactNode
   className?: string
-  organizationId?: string | null
   eventId?: string
   /** When provided, replaces the built-in CreateParticipantRoleDrawer for the "Create new" tab. */
   onCreateTab?: (onCreated: (item: { name: string; id: number }) => void) => void
+  /** When true, hides the inner category tabs (e.g. when an external filter handles role selection). */
+  hideCategories?: boolean
+  /** Extra controls rendered on the right side of the count bar. */
+  toolbar?: React.ReactNode
+  /** When provided, renders this instead of the member cards — keeps the "Add new" card visible. Pass a Suspense boundary here to stream cards in. */
+  cardSlot?: React.ReactNode
 }
 
 const Team9 = ({
@@ -254,11 +256,12 @@ const Team9 = ({
   members = defaultMembers,
   title = 'Meet Our Team',
   description = 'Our diverse group of professionals brings together expertise from design, engineering, and technology to deliver innovative solutions that transform ideas into reality.',
-  headerAction,
   className,
-  organizationId,
   eventId,
   onCreateTab,
+  hideCategories = false,
+  toolbar,
+  cardSlot,
 }: Team9Props) => {
   const CREATE_TAB = '__create__'
 
@@ -270,8 +273,6 @@ const Team9 = ({
   )
   const [selectedCategory, setSelectedCategory] = useState<string>(allCategories[0] ?? '')
   const [createRoleOpen, setCreateRoleOpen] = useState(false)
-  const [copied, setCopied] = useState(false)
-
   const handleTabChange = (value: string) => {
     if (value === CREATE_TAB) {
       if (onCreateTab) {
@@ -290,7 +291,6 @@ const Team9 = ({
   const [searchQuery, setSearchQuery] = useState('')
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [selectedDetail, setSelectedDetail] = useState<QuickViewItem | null>(null)
-  const [createDesignOpen, setCreateDesignOpen] = useState(false)
   const [createParticipantOpen, setCreateParticipantOpen] = useState(false)
   const [isCreatingParticipant, setIsCreatingParticipant] = useState(false)
 
@@ -298,29 +298,6 @@ const Team9 = ({
     members.find((m) => m.categories === selectedCategory)?.roleId ??
     extraCategories.find((c) => c.name === selectedCategory)?.id ??
     null
-  const designParticipants = useMemo(
-    () =>
-      members
-        .filter(
-          (m) => m.categories === selectedCategory && m.detailItem?.id != null && m.roleId != null,
-        )
-        .map<AvailableParticipant>((m) => ({
-          id: m.detailItem!.id as number,
-          name: m.name,
-          roleId: m.roleId!,
-          roleName: m.categories,
-        })),
-    [members, selectedCategory],
-  )
-  const designParticipantIds = useMemo(
-    () => designParticipants.map((p) => String(p.id)),
-    [designParticipants],
-  )
-  const designParticipantRoleIds = useMemo(
-    () => (selectedRoleId != null ? [selectedRoleId] : []),
-    [selectedRoleId],
-  )
-
   useEffect(() => {
     if (isSearchOpen) {
       const input = document.getElementById('team9-search') as HTMLInputElement | null
@@ -331,7 +308,7 @@ const Team9 = ({
   }, [isSearchOpen, setSearchQuery])
 
   const filteredMembers = members.filter((member) => {
-    const matchesCategory = selectedCategory === member.categories
+    const matchesCategory = hideCategories || selectedCategory === member.categories
     const matchesSearch =
       member.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       member.role.toLowerCase().includes(searchQuery.toLowerCase())
@@ -342,44 +319,52 @@ const Team9 = ({
   return (
     <section className={cn('pt-4 pb-32', className)}>
       <div className="container">
-        <div className="mt-14">
+        <div className="mt-4">
           <div className="flex flex-col justify-between gap-4 md:flex-row">
-            <Tabs
-              value={selectedCategory}
-              onValueChange={handleTabChange}
-              className="-mx-8 overflow-x-auto px-8"
-            >
-              <ScrollableTabsList className="rounded-none">
-                <TabsList className="flex h-auto justify-start gap-4 overflow-y-hidden bg-background md:flex-wrap">
-                  {allCategories.map((category) => (
+            {!hideCategories && (
+              <Tabs
+                value={selectedCategory}
+                onValueChange={handleTabChange}
+                className="-mx-8 overflow-x-auto px-8"
+              >
+                <ScrollableTabsList className="rounded-none">
+                  <TabsList className="flex h-auto justify-start gap-4 overflow-y-hidden bg-background md:flex-wrap">
+                    {allCategories.map((category) => (
+                      <TabsTrigger
+                        key={category}
+                        value={category}
+                        className="relative flex flex-col items-center gap-2 overflow-visible whitespace-nowrap !shadow-none data-[state=active]:text-foreground"
+                      >
+                        {category}
+                        <span
+                          className={cn(
+                            'absolute -bottom-1 h-0.5 w-full bg-primary opacity-0',
+                            selectedCategory === category && 'opacity-100',
+                          )}
+                        />
+                      </TabsTrigger>
+                    ))}
                     <TabsTrigger
-                      key={category}
-                      value={category}
+                      value={CREATE_TAB}
                       className="relative flex flex-col items-center gap-2 overflow-visible whitespace-nowrap !shadow-none data-[state=active]:text-foreground"
                     >
-                      {category}
-                      <span
-                        className={cn(
-                          'absolute -bottom-1 h-0.5 w-full bg-primary opacity-0',
-                          selectedCategory === category && 'opacity-100',
-                        )}
-                      />
+                      <span className="flex items-center gap-1">
+                        <Plus className="size-3.5" />
+                        Create new
+                      </span>
+                      <span className="absolute -bottom-1 h-0.5 w-full bg-primary opacity-0" />
                     </TabsTrigger>
-                  ))}
-                  <TabsTrigger
-                    value={CREATE_TAB}
-                    className="relative flex flex-col items-center gap-2 overflow-visible whitespace-nowrap !shadow-none data-[state=active]:text-foreground"
-                  >
-                    <span className="flex items-center gap-1">
-                      <Plus className="size-3.5" />
-                      Create new
-                    </span>
-                    <span className="absolute -bottom-1 h-0.5 w-full bg-primary opacity-0" />
-                  </TabsTrigger>
-                </TabsList>
-              </ScrollableTabsList>
-            </Tabs>
-            <div className="flex items-center justify-end gap-2">
+                  </TabsList>
+                </ScrollableTabsList>
+              </Tabs>
+            )}
+          </div>
+          <div className="mt-6 flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">
+              {filteredMembers.length} Participants
+            </span>
+            <div className="flex items-center gap-2">
+              {toolbar}
               <div
                 className={cn(
                   'flex items-center overflow-hidden transition-all duration-300 ease-out',
@@ -401,64 +386,7 @@ const Team9 = ({
               >
                 <SearchIcon className="size-4" />
               </Button>
-              <Button
-                size="sm"
-                onClick={() => setCreateDesignOpen(true)}
-                disabled={!organizationId}
-              >
-                {selectedCategory ? `Create ${selectedCategory} design` : 'Create design'}
-              </Button>
             </div>
-          </div>
-          <div className="mt-6 flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">
-              {filteredMembers.length} {selectedCategory || 'participants'}
-            </span>
-            {selectedRoleId != null && (
-              <div className="flex items-center gap-3">
-                <a
-                  href={`/participant-register/${selectedRoleId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-primary hover:underline"
-                >
-                  Public form
-                  <ExternalLink className="size-3.5" />
-                </a>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const url = `${window.location.origin}/participant-register/${selectedRoleId}`
-                    if (navigator.share) {
-                      try {
-                        await navigator.share({ url })
-                      } catch {
-                        // ignore share cancellation / errors
-                      }
-                    } else if (navigator.clipboard) {
-                      await navigator.clipboard.writeText(url)
-                    }
-                  }}
-                  className="inline-flex items-center gap-1 text-primary hover:underline"
-                >
-                  <Share2 className="size-3.5" />
-                  Share
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const url = `${window.location.origin}/participant-register/${selectedRoleId}`
-                    await navigator.clipboard.writeText(url)
-                    setCopied(true)
-                    setTimeout(() => setCopied(false), 2000)
-                  }}
-                  className="inline-flex items-center gap-1 text-primary hover:underline"
-                >
-                  {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                  {copied ? 'Copied' : 'Copy'}
-                </button>
-              </div>
-            )}
           </div>
           <div className="mt-9 grid gap-8 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <button
@@ -491,7 +419,7 @@ const Team9 = ({
                 </div>
               </div>
             )}
-            {filteredMembers.map((member, idx) => (
+            {cardSlot ?? filteredMembers.map((member, idx) => (
               <div
                 key={idx}
                 className="relative rounded-2xl border border-border bg-background p-7 text-center"
@@ -560,14 +488,6 @@ const Team9 = ({
           onCreated={() => { router.refresh(); setIsCreatingParticipant(false) }}
         />
       )}
-      <GenerateWithPrevemaDrawer
-        open={createDesignOpen}
-        onOpenChange={setCreateDesignOpen}
-        participantIds={designParticipantIds}
-        organizationId={organizationId ?? null}
-        participantRoleIds={designParticipantRoleIds}
-        availableParticipants={designParticipants}
-      />
     </section>
   )
 }

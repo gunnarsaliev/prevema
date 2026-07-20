@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, useCallback } from 'react'
+import { useMemo, useState, useCallback, useEffect, useTransition } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import {
   ColumnFiltersState,
@@ -12,7 +12,6 @@ import {
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table'
-import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -32,51 +31,97 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { makeColumns } from './columns'
-import type { Partner, Organization } from '@/payload-types'
+import type { Partner } from '@/payload-types'
 import PageHeader from '../components/page-header'
-import { GenerateWithPrevemaDrawer } from './GenerateWithPrevemaDrawer'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Skeleton } from '@/components/ui/skeleton'
 
-interface EventOption {
+export interface EventOption {
   id: string
   name: string
 }
 
-export function PartnersTable({
-  partners,
-  events = [],
-  selectedEventId,
-}: {
-  partners: Partner[]
-  events?: EventOption[]
+// ---------------------------------------------------------------------------
+// PartnersShell — renders the event-select toolbar immediately; children
+// (the data table wrapped in Suspense) render below.
+// ---------------------------------------------------------------------------
+
+interface PartnersShellProps {
+  events: EventOption[]
   selectedEventId?: string
-}) {
+  children: React.ReactNode
+}
+
+export function PartnersShell({ events, selectedEventId, children }: PartnersShellProps) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const [selected, setSelected] = useState<QuickViewItem | null>(null)
-  const [generateOpen, setGenerateOpen] = useState(false)
-  const [noEventsDialogOpen, setNoEventsDialogOpen] = useState(false)
+
+  const [optimisticEventId, setOptimisticEventId] = useState<string | null>(null)
+  const [, startTransition] = useTransition()
+
+  // Clear optimistic state once the real URL has caught up.
+  useEffect(() => {
+    if (optimisticEventId !== null && optimisticEventId === (selectedEventId ?? 'all')) {
+      setOptimisticEventId(null)
+    }
+  }, [selectedEventId, optimisticEventId])
+
+  const activeEventId = optimisticEventId ?? selectedEventId ?? 'all'
 
   const handleEventChange = useCallback(
     (value: string) => {
+      setOptimisticEventId(value)
       const params = new URLSearchParams(searchParams.toString())
       if (value === 'all') {
         params.delete('eventId')
       } else {
         params.set('eventId', value)
       }
-      router.push(`${pathname}?${params.toString()}`)
+      startTransition(() => {
+        router.push(`${pathname}?${params.toString()}`)
+      })
     },
     [router, pathname, searchParams],
   )
+
+  return (
+    <>
+      {events.length > 0 && (
+        <div className="mt-4">
+          <Select value={activeEventId} onValueChange={handleEventChange}>
+            <SelectTrigger className="w-full sm:w-52">
+              <SelectValue placeholder="All events" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All events</SelectItem>
+              {events.map((e) => (
+                <SelectItem key={e.id} value={e.id}>
+                  {e.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+      {children}
+    </>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// PartnersDataTable — full table with header, filters, rows, pagination,
+// drawers. Receives already-fetched partners from the server component.
+// ---------------------------------------------------------------------------
+
+interface PartnersDataTableProps {
+  partners: Partner[]
+  events: EventOption[]
+  selectedEventId?: string
+}
+
+export function PartnersDataTable({ partners }: PartnersDataTableProps) {
+  const [selected, setSelected] = useState<QuickViewItem | null>(null)
+
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [rowSelection, setRowSelection] = useState({})
@@ -96,29 +141,6 @@ export function PartnersTable({
     state: { sorting, columnFilters, rowSelection },
   })
 
-  const selectedRows = table.getFilteredSelectedRowModel().rows
-  const selectedPartners = selectedRows.map((r) => r.original)
-  const selectedIds = selectedPartners.map((p) => String(p.id))
-  const firstOrg = selectedPartners.find((p) => p.organization)?.organization
-  const organizationId =
-    firstOrg == null
-      ? null
-      : typeof firstOrg === 'object'
-        ? String((firstOrg as Organization).id)
-        : String(firstOrg)
-  const hasSelection = selectedIds.length > 0
-
-  const selectedPartnerTypeIds = Array.from(
-    new Set(
-      selectedPartners
-        .map((p) => p.partnerType)
-        .filter((type) => type != null)
-        .map((type) => (typeof type === 'object' ? type.id : type))
-        .filter((id): id is number => id != null)
-        .map((id) => String(id)),
-    ),
-  )
-
   return (
     <>
       <PageHeader
@@ -127,57 +149,9 @@ export function PartnersTable({
           { label: 'Partner Types', href: '/dash/partner-types' },
           { label: 'Participant Roles', href: '/dash/participant-roles' },
         ]}
-        rainbowAction={{
-          label: 'Generate with Prevema',
-          onClick: () => setGenerateOpen(true),
-          disabled: !hasSelection,
-          tooltip: !hasSelection ? 'Select partners first to generate with Prevema' : undefined,
-        }}
-        newAction={{
-          label: '+ Add New',
-          onClick: () => {
-            if (events.length === 0) {
-              setNoEventsDialogOpen(true)
-              return
-            }
-
-            router.push(
-              selectedEventId
-                ? `/dash/partners/create?eventId=${selectedEventId}`
-                : '/dash/partners/create',
-            )
-          },
-        }}
         toolbar={
           <div className="flex flex-col gap-3 py-2 sm:flex-row sm:flex-wrap sm:items-center">
-            {events.length > 0 && (
-              <Select value={selectedEventId ?? 'all'} onValueChange={handleEventChange}>
-                <SelectTrigger className="w-full sm:w-52">
-                  <SelectValue placeholder="All events" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All events</SelectItem>
-                  {events.map((e) => (
-                    <SelectItem key={e.id} value={e.id}>
-                      {e.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            <Input
-              placeholder="Filter by company name…"
-              value={(table.getColumn('companyName')?.getFilterValue() as string) ?? ''}
-              onChange={(e) => table.getColumn('companyName')?.setFilterValue(e.target.value)}
-              className="w-full sm:max-w-xs"
-            />
-            <Input
-              placeholder="Filter by contact…"
-              value={(table.getColumn('contactPerson')?.getFilterValue() as string) ?? ''}
-              onChange={(e) => table.getColumn('contactPerson')?.setFilterValue(e.target.value)}
-              className="w-full sm:max-w-xs"
-            />
-            <span className="text-sm text-muted-foreground sm:ml-auto">
+            <span className="text-sm text-muted-foreground">
               {table.getFilteredSelectedRowModel().rows.length > 0
                 ? `${table.getFilteredSelectedRowModel().rows.length} of ${table.getFilteredRowModel().rows.length} selected`
                 : `${table.getFilteredRowModel().rows.length} partner${table.getFilteredRowModel().rows.length !== 1 ? 's' : ''}`}
@@ -185,22 +159,7 @@ export function PartnersTable({
           </div>
         }
       />
-      <Dialog open={noEventsDialogOpen} onOpenChange={setNoEventsDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Create an event first</DialogTitle>
-            <DialogDescription>
-              You need to create an event before adding a partner.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setNoEventsDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={() => router.push('/dash/events/create')}>Create event</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+
       <div className="mt-8 space-y-4">
         <div className="overflow-hidden rounded-md border">
           <Table>
@@ -263,13 +222,85 @@ export function PartnersTable({
       </div>
 
       <QuickViewDrawer item={selected} onClose={() => setSelected(null)} />
-      <GenerateWithPrevemaDrawer
-        open={generateOpen}
-        onOpenChange={setGenerateOpen}
-        partnerIds={selectedIds}
-        organizationId={organizationId}
-        partnerTypeIds={selectedPartnerTypeIds}
-      />
     </>
   )
 }
+
+// ---------------------------------------------------------------------------
+// PartnersTableSkeleton — shadcn Table skeleton matching PartnersDataTable's
+// column structure. Used as the Suspense fallback in page.tsx.
+// ---------------------------------------------------------------------------
+
+export function PartnersTableSkeleton({ rows = 8 }: { rows?: number }) {
+  return (
+    <div className="mt-8 space-y-4">
+      <div className="overflow-hidden rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {/* checkbox */}
+              <TableHead className="w-10">
+                <Skeleton className="h-4 w-4" />
+              </TableHead>
+              <TableHead>Company</TableHead>
+              <TableHead>Contact</TableHead>
+              <TableHead>Email</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead>Event</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Created</TableHead>
+              <TableHead className="w-10" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: rows }).map((_, i) => (
+              <TableRow key={i}>
+                <TableCell>
+                  <Skeleton className="h-4 w-4" />
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="size-8 rounded-full" />
+                    <Skeleton className="h-4 w-32" />
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-4 w-28" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-4 w-40" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-4 w-20" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-4 w-24" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-5 w-20 rounded-full" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-4 w-20" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="size-8 rounded" />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <div className="flex items-center justify-end gap-2">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-8 w-20" />
+        <Skeleton className="h-8 w-16" />
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Backward-compat alias — keeps any existing imports of `PartnersTable`
+// working without changes.
+// ---------------------------------------------------------------------------
+export { PartnersDataTable as PartnersTable }

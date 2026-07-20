@@ -42,7 +42,7 @@ export const getTwDashPartners = cache(
         return docs as Partner[]
       },
       ['tw-dash-partners', userId.toString(), cacheKey],
-      { revalidate: 30, tags },
+      { revalidate: 300, tags },
     )
 
     return cachedFetch()

@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { headers as getHeaders } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getPayload } from 'payload'
@@ -6,12 +7,15 @@ import { getCachedUserOrgIds, getCachedParticipantRoles } from '@/lib/cached-que
 import { getTwDashParticipants } from './data'
 import { getTwDashEvents } from '../events/data'
 import type { Metadata } from 'next'
-import { Team9WithEventCreate } from './Team9WithEventCreate'
+import { EventTabsShell } from './Team9WithEventCreate'
+import { Team9 } from '@/components/team9'
+import { RoleSelectClient } from './RoleSelectClient'
 import type { Participant, ParticipantRole, Media } from '@/payload-types'
 import type { QuickViewItem, BadgeColor } from '@/app/(frontend)/dash/components/QuickViewDrawer'
 import { Mail, Phone, MapPin, Building2, Briefcase, Globe, Calendar } from 'lucide-react'
-import { ParticipantsPageActions } from './ParticipantsPageActions'
 import { PageHeader } from '@/components/layout/page-header'
+import { ParticipantCardsSkeleton } from './ParticipantsGridSkeleton'
+import { MemberCard } from './MemberCard'
 
 export const metadata: Metadata = {
   title: 'All Participants',
@@ -22,11 +26,6 @@ const FALLBACK_AVATAR = 'https://deifkwefumgah.cloudfront.net/shadcnblocks/block
 function getRoleId(participant: Participant): number | null {
   const role = participant.participantRole
   return typeof role === 'object' && role !== null ? (role as ParticipantRole).id : Number(role)
-}
-
-function getRoleName(participant: Participant): string {
-  const role = participant.participantRole
-  return typeof role === 'object' && role !== null ? (role as ParticipantRole).name : String(role)
 }
 
 function getImageUrl(participant: Participant): string {
@@ -84,51 +83,68 @@ function participantToQuickViewItem(participant: Participant, roleName: string):
   }
 }
 
+async function MemberCards({
+  userId,
+  organizationIds,
+  eventId,
+  roleId,
+}: {
+  userId: number
+  organizationIds: number[]
+  eventId?: string
+  roleId?: string
+}) {
+  const participants = await getTwDashParticipants(userId, organizationIds, eventId)
+
+  const filtered = roleId
+    ? participants.filter((p) => String(getRoleId(p)) === roleId)
+    : participants
+
+  return (
+    <>
+      {filtered.map((participant) => {
+        const role = participant.participantRole
+        const roleName = typeof role === 'object' && role !== null
+          ? (role as ParticipantRole).name
+          : String(role)
+        const detailItem = participantToQuickViewItem(participant, roleName)
+        return (
+          <MemberCard
+            key={participant.id}
+            name={participant.name}
+            image={getImageUrl(participant)}
+            role={roleName}
+            detailHref={`/dash/participants/${participant.id}`}
+            detailItem={detailItem}
+          />
+        )
+      })}
+    </>
+  )
+}
+
+
 export default async function AllParticipantsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ eventId?: string }>
+  searchParams: Promise<{ eventId?: string; roleId?: string }>
 }) {
-  const { eventId } = await searchParams
+  const { eventId, roleId } = await searchParams
 
   const headers = await getHeaders()
   const payload = await getPayload({ config: await config })
   const { user } = await payload.auth({ headers })
-
   if (!user) redirect('/admin/login')
 
   const userId = typeof user.id === 'number' ? user.id : Number(user.id)
   const organizationIds = await getCachedUserOrgIds(userId)
 
-  const [participants, participantRoles, events] = await Promise.all([
-    getTwDashParticipants(userId, organizationIds, eventId),
+  const [participantRoles, events] = await Promise.all([
     getCachedParticipantRoles(organizationIds),
     getTwDashEvents(userId, organizationIds),
   ])
 
-  const roleById = new Map(participantRoles.map((role) => [role.id, role as ParticipantRole]))
-
-  function resolveRoleName(participant: Participant): string {
-    const id = getRoleId(participant)
-    return id ? (roleById.get(id)?.name ?? getRoleName(participant)) : getRoleName(participant)
-  }
-
-  const categories = Array.from(new Set(participants.map(resolveRoleName))).sort()
-
-  const members = participants.map((participant) => {
-    const roleName = resolveRoleName(participant)
-    return {
-      name: participant.name,
-      image: getImageUrl(participant),
-      role: roleName,
-      detailHref: `/dash/participants/${participant.id}`,
-      detailItem: participantToQuickViewItem(participant, roleName),
-      categories: roleName,
-      roleId: getRoleId(participant),
-    }
-  })
-
-  const organizationId = organizationIds[0] != null ? String(organizationIds[0]) : null
+  const roles = participantRoles.map((r) => ({ id: String(r.id), name: (r as ParticipantRole).name }))
 
   return (
     <>
@@ -137,17 +153,33 @@ export default async function AllParticipantsPage({
         description="Browse participants grouped by their role."
         tooltip="All participants across events"
       />
-      <Team9WithEventCreate
-        title="All Participants"
-        description="Browse participants grouped by their role."
-        categories={categories}
-        members={members}
-        organizationId={organizationId}
+      <EventTabsShell
         eventId={eventId}
         events={events.map((e) => ({ id: String(e.id), name: e.name }))}
-        headerAction={<ParticipantsPageActions />}
         organizationNumericId={organizationIds[0] ?? null}
-      />
+      >
+        <Team9
+          categories={[]}
+          members={[]}
+          eventId={eventId}
+          hideCategories
+          toolbar={
+            roles.length > 0 ? (
+              <RoleSelectClient roles={roles} selectedRoleId={roleId} />
+            ) : undefined
+          }
+          cardSlot={
+            <Suspense key={`${eventId}-${roleId}`} fallback={<ParticipantCardsSkeleton />}>
+              <MemberCards
+                userId={userId}
+                organizationIds={organizationIds}
+                eventId={eventId}
+                roleId={roleId}
+              />
+            </Suspense>
+          }
+        />
+      </EventTabsShell>
     </>
   )
 }
