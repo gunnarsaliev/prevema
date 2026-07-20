@@ -556,7 +556,7 @@ EOF
 
 ---
 
-### Task 4: Add `PartnerCardsSkeleton`
+### Task 4: Add `PartnerCardsSkeleton` and `PartnersGridSkeleton`
 
 **Files:**
 - Create: `src/app/(frontend)/dash/partners/PartnerCardsSkeleton.tsx`
@@ -564,19 +564,27 @@ EOF
 
 **Interfaces:**
 - Consumes: nothing.
-- Produces (for Task 5 to consume): `export function PartnerCardsSkeleton(): JSX.Element`
+- Produces (for Task 5 to consume): the source template has TWO exports and both are needed under partner-specific names:
+  - `export function PartnerCardsSkeleton({ cards }: { cards?: number }): JSX.Element` — bare fragment of card skeletons only (renamed from the template's `ParticipantCardsSkeleton`). Used as the `Suspense` fallback *inside* `Team9`'s existing grid (`cardSlot`) — must NOT render its own page/container/grid wrapper, since `Team9` already provides that chrome.
+  - `export function PartnersGridSkeleton({ cards }: { cards?: number }): JSX.Element` — full page+grid wrapper (renamed from the template's `ParticipantsGridSkeleton`). Used standalone in `loading.tsx` for the route's top-level loading state, where `Team9` isn't mounted yet.
 
 - [ ] **Step 1: Read the participant skeleton as the template**
 
 Run: `cat "src/app/(frontend)/dash/participants/ParticipantsGridSkeleton.tsx"`
 
-- [ ] **Step 2: Create `PartnerCardsSkeleton.tsx` matching that structure, renamed for partners**
+Note it exports two functions: `ParticipantCardsSkeleton` (a bare `<>...</>` fragment of card placeholders, meant to slot inside `Team9`'s grid) and `ParticipantsGridSkeleton` (a full `<div className="pt-4 pb-32">...` page wrapper around a toolbar-row skeleton and its own card grid, used only by `participants/loading.tsx`, not by `page.tsx`'s `Suspense` fallback).
 
-Write `src/app/(frontend)/dash/partners/PartnerCardsSkeleton.tsx` using the exact same JSX structure as `ParticipantsGridSkeleton.tsx`'s exported skeleton component, but rename the exported function to `PartnerCardsSkeleton`. (Copy the file's contents, changing only the export name — do not alter the grid markup, since it must render inside the same `Team9` `cardSlot` grid layout.)
+- [ ] **Step 2: Create `PartnerCardsSkeleton.tsx` with both renamed exports**
+
+Write `src/app/(frontend)/dash/partners/PartnerCardsSkeleton.tsx` using the exact same JSX structure and content as `ParticipantsGridSkeleton.tsx`, renaming only the two exported identifiers (do not alter any markup, classNames, or default `cards` values):
+- `ParticipantCardsSkeleton` → `PartnerCardsSkeleton`
+- `ParticipantsGridSkeleton` → `PartnersGridSkeleton`
+
+Both functions keep their exact existing bodies from the template — copy them verbatim except for the two renamed identifiers.
 
 - [ ] **Step 3: Typecheck**
 
-Run: `cd "/Users/gunnarsaliev/Documents/projects/prevema" && npx tsc --noEmit -p . 2>&1 | grep -i "PartnerCardsSkeleton"`
+Run: `cd "/Users/gunnarsaliev/Documents/projects/prevema" && npx tsc --noEmit -p . 2>&1 | grep -i "PartnerCardsSkeleton\|PartnersGridSkeleton"`
 Expected: no output.
 
 - [ ] **Step 4: Commit**
@@ -584,7 +592,7 @@ Expected: no output.
 ```bash
 cd "/Users/gunnarsaliev/Documents/projects/prevema"
 git add "src/app/(frontend)/dash/partners/PartnerCardsSkeleton.tsx"
-git commit -m "feat: add PartnerCardsSkeleton mirroring ParticipantsGridSkeleton"
+git commit -m "feat: add PartnerCardsSkeleton and PartnersGridSkeleton mirroring ParticipantsGridSkeleton"
 ```
 
 ---
@@ -791,7 +799,7 @@ export default async function AllPartnersPage({
 
 Read the current content first: `cat "src/app/(frontend)/dash/partners/loading.tsx"`.
 
-Replace it with a version mirroring `src/app/(frontend)/dash/participants/loading.tsx` (read that file too: `cat "src/app/(frontend)/dash/participants/loading.tsx"`), swapping the participant skeleton import/component for `PartnerCardsSkeleton`. Match its exact structure (page-level loading skeleton wrapping the grid skeleton) — do not invent new markup.
+Replace it with a version mirroring `src/app/(frontend)/dash/participants/loading.tsx` (read that file too: `cat "src/app/(frontend)/dash/participants/loading.tsx"`), swapping the participant skeleton import/component (`ParticipantsGridSkeleton`) for `PartnersGridSkeleton` (the full-page wrapper export from Task 4 — not `PartnerCardsSkeleton`, which is the bare-fragment export already used inside `page.tsx`'s `Suspense` fallback). Match its exact structure (page-level loading skeleton wrapping the grid skeleton) — do not invent new markup.
 
 - [ ] **Step 5: Typecheck**
 
@@ -853,7 +861,7 @@ grep -rln "PartnersTable\|PartnersDataTable\|PartnersShell" src --include="*.tsx
 grep -rln "from '.*PartnersList'" src --include="*.tsx" --include="*.ts"
 grep -rln "PartnersListSkeleton" src --include="*.tsx" --include="*.ts"
 ```
-Expected: only the files being deleted themselves show up (and possibly `events/[id]/partners/loading.tsx`, which imports `PartnersListSkeleton` — confirmed dead in the spec's investigation, but re-verify: if that file still imports `PartnersListSkeleton`, that loading.tsx must be updated in this task too, replacing its import with `PartnerCardsSkeleton` from `../../../partners/PartnerCardsSkeleton`, matching the same fallback pattern). If `page.tsx` (rewritten in Task 5) shows up as a false-positive match for `PartnersDataTable`/`PartnersShell`, that means Task 5 wasn't fully applied — stop and re-check Task 5 first.
+Expected: only the files being deleted themselves show up (and possibly `events/[id]/partners/loading.tsx`, which imports `PartnersListSkeleton` — confirmed dead in the spec's investigation, but re-verify: if that file still imports `PartnersListSkeleton`, that loading.tsx must be updated in this task too, replacing its import with `PartnersGridSkeleton` from `../../../partners/PartnerCardsSkeleton` (the full-page wrapper export, matching the page-level loading role `PartnersListSkeleton` used to serve)). If `page.tsx` (rewritten in Task 5) shows up as a false-positive match for `PartnersDataTable`/`PartnersShell`, that means Task 5 wasn't fully applied — stop and re-check Task 5 first.
 
 - [ ] **Step 2: If `events/[id]/partners/loading.tsx` still imports `PartnersListSkeleton`, update it**
 
@@ -869,10 +877,10 @@ export default function Loading() {
 ```
 replace with:
 ```tsx
-import { PartnerCardsSkeleton } from '../../../partners/PartnerCardsSkeleton'
+import { PartnersGridSkeleton } from '../../../partners/PartnerCardsSkeleton'
 
 export default function Loading() {
-  return <PartnerCardsSkeleton />
+  return <PartnersGridSkeleton />
 }
 ```
 (This keeps that route's loading state functional without depending on the deleted skeleton.)
