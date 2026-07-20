@@ -6,8 +6,6 @@ import { useRouter } from 'next/navigation'
 
 import { QuickViewDrawer } from '@/app/(frontend)/dash/components/QuickViewDrawer'
 import type { QuickViewItem } from '@/app/(frontend)/dash/components/QuickViewDrawer'
-import { CreateParticipantRoleDrawer } from '@/app/(frontend)/dash/participants/create/CreateParticipantRoleDrawer'
-import { CreateParticipantDrawer } from '@/app/(frontend)/dash/participants/create/CreateParticipantDrawer'
 import { ScrollableTabsList } from '@/components/shadcnblocks/scrollable-tabslist'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -241,7 +239,9 @@ interface Team9Props {
   description?: string
   className?: string
   eventId?: string
-  /** When provided, replaces the built-in CreateParticipantRoleDrawer for the "Create new" tab. */
+  /** Noun used in "Add new {itemLabel}" card copy when no category is selected. Default 'participant'. */
+  itemLabel?: string
+  /** When provided, replaces the built-in create-category drawer for the "Create new" tab. */
   onCreateTab?: (onCreated: (item: { name: string; id: number }) => void) => void
   /** When true, hides the inner category tabs (e.g. when an external filter handles role selection). */
   hideCategories?: boolean
@@ -249,6 +249,23 @@ interface Team9Props {
   toolbar?: React.ReactNode
   /** When provided, renders this instead of the member cards — keeps the "Add new" card visible. Pass a Suspense boundary here to stream cards in. */
   cardSlot?: React.ReactNode
+  /** Renders the "create new category" drawer (e.g. the participant-role or partner-type create drawer). Used for the tabs-row "Create new" entry when onCreateTab is not supplied. */
+  renderCreateCategoryDrawer?: (ctx: {
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    eventId?: string
+    onCreated: (item: { name: string; id: number }) => void
+  }) => React.ReactNode
+  /** Renders the "create new item" drawer (e.g. the participant or partner create drawer) for the "Add new {category}" card. */
+  renderCreateItemDrawer?: (ctx: {
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    eventId?: string
+    categoryId: number | null
+    categoryName: string
+    onCreated: () => void
+    onSubmitting: (submitting: boolean) => void
+  }) => React.ReactNode
 }
 
 const Team9 = ({
@@ -258,10 +275,13 @@ const Team9 = ({
   description = 'Our diverse group of professionals brings together expertise from design, engineering, and technology to deliver innovative solutions that transform ideas into reality.',
   className,
   eventId,
+  itemLabel = 'participant',
   onCreateTab,
   hideCategories = false,
   toolbar,
   cardSlot,
+  renderCreateCategoryDrawer,
+  renderCreateItemDrawer,
 }: Team9Props) => {
   const CREATE_TAB = '__create__'
 
@@ -406,7 +426,7 @@ const Team9 = ({
               </div>
               <div className="mt-6">
                 <p className="text-xl font-medium text-primary">
-                  Add new {selectedCategory || 'participant'}
+                  Add new {selectedCategory || itemLabel}
                 </p>
               </div>
             </button>
@@ -467,27 +487,27 @@ const Team9 = ({
         </div>
       </div>
       <QuickViewDrawer item={selectedDetail} onClose={() => setSelectedDetail(null)} />
-      <CreateParticipantRoleDrawer
-        eventId={eventId ? Number(eventId) : undefined}
-        open={createRoleOpen}
-        onOpenChange={setCreateRoleOpen}
-        onCreated={(item) => {
+      {renderCreateCategoryDrawer?.({
+        open: createRoleOpen,
+        onOpenChange: setCreateRoleOpen,
+        eventId,
+        onCreated: (item) => {
           setExtraCategories((prev) => [...prev, { name: item.name, id: item.id }])
           setSelectedCategory(item.name)
           router.refresh()
-        }}
-      />
-      {eventId && selectedRoleId != null && (
-        <CreateParticipantDrawer
-          open={createParticipantOpen}
-          onOpenChange={setCreateParticipantOpen}
-          eventId={Number(eventId)}
-          participantRoleId={selectedRoleId}
-          participantRoleName={selectedCategory}
-          onSubmitting={setIsCreatingParticipant}
-          onCreated={() => { router.refresh(); setIsCreatingParticipant(false) }}
-        />
-      )}
+        },
+      })}
+      {eventId &&
+        selectedRoleId != null &&
+        renderCreateItemDrawer?.({
+          open: createParticipantOpen,
+          onOpenChange: setCreateParticipantOpen,
+          eventId,
+          categoryId: selectedRoleId,
+          categoryName: selectedCategory,
+          onSubmitting: setIsCreatingParticipant,
+          onCreated: () => { router.refresh(); setIsCreatingParticipant(false) },
+        })}
     </section>
   )
 }
