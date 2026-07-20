@@ -1,7 +1,7 @@
 import { Skeleton } from '@/components/ui/skeleton'
 
 /** Individual skeleton cards to slot into the Team9 grid alongside the "Add new" card. */
-export function PartnerCardSkeleton({ cards = 7 }: { cards?: number }) {
+export function PartnerCardsSkeleton({ cards = 7 }: { cards?: number }) {
   return (
     <>
       {Array.from({ length: cards }).map((_, i) => (
@@ -17,7 +17,7 @@ export function PartnerCardSkeleton({ cards = 7 }: { cards?: number }) {
   )
 }
 
-export function PartnerCardsSkeleton({ cards = 8 }: { cards?: number }) {
+export function PartnersGridSkeleton({ cards = 8 }: { cards?: number }) {
   return (
     <div className="pt-4 pb-32">
       <div className="container">
