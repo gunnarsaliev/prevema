@@ -8,13 +8,11 @@ import { getTwDashPartners } from './data'
 import { getTwDashEvents } from '../events/data'
 import type { Metadata } from 'next'
 import { EventTabsShell } from '../participants/Team9WithEventCreate'
-import { Team9 } from '@/components/team9'
+import { PartnersTeam9Client } from './PartnersTeam9Client'
 import { PartnerTypeSelectClient } from './PartnerTypeSelectClient'
 import { PartnerCard } from './PartnerCard'
 import { PartnerCardsSkeleton } from './PartnerCardsSkeleton'
 import { partnerToItem } from './columns'
-import { CreatePartnerTypeDrawer } from './create/CreatePartnerTypeDrawer'
-import { CreatePartnerDrawer } from './create/CreatePartnerDrawer'
 import type { Partner, PartnerType, Media } from '@/payload-types'
 import { PageHeader } from '@/components/layout/page-header'
 
@@ -107,12 +105,8 @@ export default async function AllPartnersPage({
         events={events.map((e) => ({ id: String(e.id), name: e.name }))}
         organizationNumericId={organizationIds[0] ?? null}
       >
-        <Team9
-          categories={[]}
-          members={[]}
+        <PartnersTeam9Client
           eventId={eventId}
-          itemLabel="partner"
-          hideCategories
           toolbar={
             types.length > 0 ? (
               <PartnerTypeSelectClient types={types} selectedTypeId={typeId} />
@@ -127,27 +121,6 @@ export default async function AllPartnersPage({
                 typeId={typeId}
               />
             </Suspense>
-          }
-          renderCreateCategoryDrawer={(ctx) => (
-            <CreatePartnerTypeDrawer
-              eventId={ctx.eventId ? Number(ctx.eventId) : undefined}
-              open={ctx.open}
-              onOpenChange={ctx.onOpenChange}
-              onCreated={ctx.onCreated}
-            />
-          )}
-          renderCreateItemDrawer={(ctx) =>
-            ctx.eventId && ctx.categoryId != null ? (
-              <CreatePartnerDrawer
-                open={ctx.open}
-                onOpenChange={ctx.onOpenChange}
-                eventId={Number(ctx.eventId)}
-                partnerTypeId={ctx.categoryId}
-                partnerTypeName={ctx.categoryName}
-                onSubmitting={ctx.onSubmitting}
-                onCreated={ctx.onCreated}
-              />
-            ) : null
           }
         />
       </EventTabsShell>

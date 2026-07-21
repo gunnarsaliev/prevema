@@ -46,18 +46,24 @@ export function EventTabsShell({
   const [optimisticEventId, setOptimisticEventId] = useState<string | null>(null)
   const [, startTransition] = useTransition()
 
+  const ALL_EVENTS = '__all_events__'
+
   const allEvents = [...events, ...extraEvents.filter((e) => !events.some((ev) => ev.id === e.id))]
-  const selectedEventId = optimisticEventId ?? eventId ?? (allEvents[0]?.id ?? '')
+  const selectedEventId = optimisticEventId ?? eventId ?? ALL_EVENTS
 
   useEffect(() => {
-    if (optimisticEventId && optimisticEventId === eventId) {
+    if (optimisticEventId && optimisticEventId === (eventId ?? ALL_EVENTS)) {
       setOptimisticEventId(null)
     }
   }, [eventId, optimisticEventId])
 
   const navigateToEvent = (id: string) => {
     const params = new URLSearchParams(searchParams.toString())
-    params.set('eventId', id)
+    if (id === ALL_EVENTS) {
+      params.delete('eventId')
+    } else {
+      params.set('eventId', id)
+    }
     params.delete('roleId')
     setOptimisticEventId(id)
     startTransition(() => {
@@ -89,6 +95,19 @@ export function EventTabsShell({
           >
             <ScrollableTabsList className="rounded-none">
               <TabsList className="flex h-auto justify-start gap-4 overflow-y-hidden bg-background md:flex-wrap">
+                <TabsTrigger
+                  key={ALL_EVENTS}
+                  value={ALL_EVENTS}
+                  className="relative flex flex-col items-center gap-2 overflow-visible whitespace-nowrap !shadow-none data-[state=active]:text-foreground"
+                >
+                  All events
+                  <span
+                    className={cn(
+                      'absolute -bottom-1 h-0.5 w-full bg-primary opacity-0',
+                      selectedEventId === ALL_EVENTS && 'opacity-100',
+                    )}
+                  />
+                </TabsTrigger>
                 {allEvents.map((event) => (
                   <TabsTrigger
                     key={event.id}

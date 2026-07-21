@@ -8,7 +8,7 @@ import { getTwDashParticipants } from './data'
 import { getTwDashEvents } from '../events/data'
 import type { Metadata } from 'next'
 import { EventTabsShell } from './Team9WithEventCreate'
-import { Team9 } from '@/components/team9'
+import { ParticipantsTeam9Client } from './ParticipantsTeam9Client'
 import { RoleSelectClient } from './RoleSelectClient'
 import type { Participant, ParticipantRole, Media } from '@/payload-types'
 import type { QuickViewItem, BadgeColor } from '@/app/(frontend)/dash/components/QuickViewDrawer'
@@ -16,8 +16,6 @@ import { Mail, Phone, MapPin, Building2, Briefcase, Globe, Calendar } from 'luci
 import { PageHeader } from '@/components/layout/page-header'
 import { ParticipantCardsSkeleton } from './ParticipantsGridSkeleton'
 import { MemberCard } from './MemberCard'
-import { CreateParticipantRoleDrawer } from './create/CreateParticipantRoleDrawer'
-import { CreateParticipantDrawer } from './create/CreateParticipantDrawer'
 
 export const metadata: Metadata = {
   title: 'All Participants',
@@ -160,12 +158,8 @@ export default async function AllParticipantsPage({
         events={events.map((e) => ({ id: String(e.id), name: e.name }))}
         organizationNumericId={organizationIds[0] ?? null}
       >
-        <Team9
-          categories={[]}
-          members={[]}
+        <ParticipantsTeam9Client
           eventId={eventId}
-          itemLabel="participant"
-          hideCategories
           toolbar={
             roles.length > 0 ? (
               <RoleSelectClient roles={roles} selectedRoleId={roleId} />
@@ -180,27 +174,6 @@ export default async function AllParticipantsPage({
                 roleId={roleId}
               />
             </Suspense>
-          }
-          renderCreateCategoryDrawer={(ctx) => (
-            <CreateParticipantRoleDrawer
-              eventId={ctx.eventId ? Number(ctx.eventId) : undefined}
-              open={ctx.open}
-              onOpenChange={ctx.onOpenChange}
-              onCreated={ctx.onCreated}
-            />
-          )}
-          renderCreateItemDrawer={(ctx) =>
-            ctx.eventId && ctx.categoryId != null ? (
-              <CreateParticipantDrawer
-                open={ctx.open}
-                onOpenChange={ctx.onOpenChange}
-                eventId={Number(ctx.eventId)}
-                participantRoleId={ctx.categoryId}
-                participantRoleName={ctx.categoryName}
-                onSubmitting={ctx.onSubmitting}
-                onCreated={ctx.onCreated}
-              />
-            ) : null
           }
         />
       </EventTabsShell>

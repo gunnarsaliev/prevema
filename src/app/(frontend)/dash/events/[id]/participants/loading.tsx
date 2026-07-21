@@ -1,5 +1,5 @@
-import { ParticipantsListSkeleton } from '../../../participants/ParticipantsListSkeleton'
+import { ParticipantsGridSkeleton } from '../../../participants/ParticipantsGridSkeleton'
 
 export default function Loading() {
-  return <ParticipantsListSkeleton />
+  return <ParticipantsGridSkeleton />
 }

@@ -1,5 +1,3 @@
-'use client'
-
 import type { Partner, Media } from '@/payload-types'
 import type { QuickViewItem } from '../components/QuickViewDrawer'
 import {

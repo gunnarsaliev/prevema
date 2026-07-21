@@ -6,11 +6,10 @@ import { getCachedUserOrgIds, getCachedParticipantRoles } from '@/lib/cached-que
 import { getTwDashParticipants } from '../../../participants/data'
 import { getTwDashEvent } from '../../data'
 import type { Metadata } from 'next'
-import { Team9 } from '@/components/team9'
+import { EventParticipantsTeam9Client } from './EventParticipantsTeam9Client'
 import type { Participant, ParticipantRole, Media } from '@/payload-types'
 import type { QuickViewItem, BadgeColor } from '@/app/(frontend)/dash/components/QuickViewDrawer'
 import { Mail, Phone, MapPin, Building2, Briefcase, Globe, Calendar } from 'lucide-react'
-import { ParticipantsPageActions } from '../../../participants/ParticipantsPageActions'
 import { DashBreadcrumb } from '@/components/dash-breadcrumb'
 import { PageHeader } from '@/components/layout/page-header'
 
@@ -207,15 +206,14 @@ export default async function EventParticipantsPage({
         title="Participants"
         description="Browse participants grouped by their role."
         tooltip="Participants grouped by their role"
+        button={<a href="/dash/participant-roles">Manage participant roles</a>}
       />
-      <Team9
+      <EventParticipantsTeam9Client
         title="Participants"
         description="Browse participants grouped by their role."
         categories={categories}
         members={members}
-        organizationId={organizationIds[0] != null ? String(organizationIds[0]) : null}
         eventId={eventId}
-        headerAction={<ParticipantsPageActions />}
       />
     </>
   )
