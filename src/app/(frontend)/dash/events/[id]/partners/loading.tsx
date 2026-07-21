@@ -1,5 +1,5 @@
-import { PartnersListSkeleton } from '../../../partners/PartnersListSkeleton'
+import { PartnersGridSkeleton } from '../../../partners/PartnerCardsSkeleton'
 
 export default function Loading() {
-  return <PartnersListSkeleton />
+  return <PartnersGridSkeleton />
 }
