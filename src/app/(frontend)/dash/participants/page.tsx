@@ -175,6 +175,8 @@ export default async function AllParticipantsPage({
               />
             </Suspense>
           }
+          events={events.map((e) => ({ id: e.id, name: e.name }))}
+          participantRoles={participantRoles.map((r) => ({ id: r.id, name: (r as ParticipantRole).name }))}
         />
       </EventTabsShell>
     </>

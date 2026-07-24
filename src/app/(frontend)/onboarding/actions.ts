@@ -1196,6 +1196,11 @@ export async function recordSocialPostPreferenceAction(
 export async function saveOnboardingImageTemplateAction(
   organizationId: number,
   imageFile: File,
+  target?: {
+    participantRoleId?: number
+    partnerTypeId?: number
+    label?: string
+  },
 ): Promise<OnboardingActionState<{ id: number; name: string }>> {
   try {
     const headers = await getHeaders()
@@ -1267,21 +1272,30 @@ export async function saveOnboardingImageTemplateAction(
     const height = (uploadedMedia.height as number) || 1080
 
     // Create ImageTemplate with the uploaded background
-    const templateName = `${organization.name} - Onboarding Template`
+    const templateName = target?.label
+      ? `${organization.name} - ${target.label}`
+      : `${organization.name} - Onboarding Template`
+    const templateData: Record<string, unknown> = {
+      name: templateName,
+      organization: organizationId,
+      isPublic: false, // Private to organization by default
+      isPremium: false, // Free template
+      width,
+      height,
+      backgroundImage: mediaId,
+      elements: [], // Empty elements array
+      isActive: true,
+      previewImage: mediaId, // Use same image as preview
+    }
+    if (target?.participantRoleId) {
+      templateData.participantRole = [target.participantRoleId]
+    }
+    if (target?.partnerTypeId) {
+      templateData.partnerType = [target.partnerTypeId]
+    }
     const template = await payload.create({
       collection: 'image-templates',
-      data: {
-        name: templateName,
-        organization: organizationId,
-        isPublic: false, // Private to organization by default
-        isPremium: false, // Free template
-        width,
-        height,
-        backgroundImage: mediaId,
-        elements: [], // Empty elements array
-        isActive: true,
-        previewImage: mediaId, // Use same image as preview
-      },
+      data: templateData as any,
       user,
       overrideAccess: true,
     })

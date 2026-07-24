@@ -214,6 +214,7 @@ export default async function EventParticipantsPage({
         categories={categories}
         members={members}
         eventId={eventId}
+        organizationId={organizationIds[0] != null ? String(organizationIds[0]) : null}
       />
     </>
   )

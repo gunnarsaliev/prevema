@@ -176,13 +176,17 @@ export const OnboardingFlow = () => {
       },
       {
         title: 'Social post design',
-        description: 'Choose how you want to create social media images for your guests',
+        description:
+          'Upload a background design for each participant role and partner type (or skip any)',
         className: 'bg-pink-100 dark:bg-pink-950/40',
         component: (props: any) =>
           organizationId ? (
             <StepSocialPost
               {...props}
               organizationId={organizationId}
+              eventId={eventId}
+              participantRoleIds={onboardingState.participantRoleIds}
+              partnerTypeIds={onboardingState.partnerTypeIds}
               onPreferenceSelected={(preference) => {
                 updateOnboardingState({
                   socialPostOption: preference,

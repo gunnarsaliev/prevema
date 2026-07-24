@@ -113,6 +113,57 @@ export async function createEvent(
   }
 }
 
+export async function createEventInDrawer(
+  data: EventFormValues,
+  imageId?: number,
+): Promise<CreateEventState | { success: true; eventId: string }> {
+  try {
+    const validated = eventSchema.safeParse(data)
+
+    if (!validated.success) {
+      return {
+        success: false,
+        errors: validated.error.flatten().fieldErrors as Partial<
+          Record<keyof EventFormValues, string[]>
+        >,
+      }
+    }
+
+    const headers = await getHeaders()
+    const payload = await getPayload({ config: configPromise })
+    const { user } = await payload.auth({ headers })
+
+    if (!user) {
+      return { success: false, message: 'Unauthorized. Please log in.' }
+    }
+
+    const eventData: any = { ...validated.data, status: 'open' }
+    if (imageId) eventData.image = imageId
+
+    const event = await payload.create({
+      collection: 'events',
+      data: eventData,
+      user,
+      overrideAccess: false,
+    })
+
+    revalidatePath('/dash/events')
+
+    const orgId = validated.data.organization
+    if (orgId) {
+      revalidateTag(orgEventsTag(orgId))
+      revalidateTag(orgLayoutTag(orgId))
+      revalidateTag(orgCountsTag(orgId))
+    }
+
+    return { success: true, eventId: String(event.id) }
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : 'Failed to create event. Please try again.'
+    return { success: false, message }
+  }
+}
+
 export async function updateEvent(
   eventId: string,
   data: EventFormValues,

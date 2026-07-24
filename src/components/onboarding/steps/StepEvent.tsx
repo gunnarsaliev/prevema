@@ -406,13 +406,22 @@ export const StepEvent = ({
 
             {/* Why */}
             <div className="space-y-2">
-              <Label htmlFor="why" className="text-foreground">
-                Why
-              </Label>
-              <p className="text-xs text-muted-foreground -mt-1">
-                The purpose and mission behind this event — why it exists and what problem it
-                solves.
-              </p>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="why" className="text-foreground">
+                  Why
+                </Label>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <HelpCircle className="h-4 w-4 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground" />
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="max-w-xs">
+                      The purpose and mission behind this event — why it exists and what problem it
+                      solves.
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
               <Textarea
                 id="why"
                 name="why"
@@ -427,12 +436,21 @@ export const StepEvent = ({
 
             {/* What */}
             <div className="space-y-2">
-              <Label htmlFor="what" className="text-foreground">
-                What
-              </Label>
-              <p className="text-xs text-muted-foreground -mt-1">
-                The sessions, activities, or content attendees can expect to experience.
-              </p>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="what" className="text-foreground">
+                  What
+                </Label>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <HelpCircle className="h-4 w-4 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground" />
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="max-w-xs">
+                      The sessions, activities, or content attendees can expect to experience.
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
               <Textarea
                 id="what"
                 name="what"
@@ -447,13 +465,22 @@ export const StepEvent = ({
 
             {/* Who */}
             <div className="space-y-2">
-              <Label htmlFor="who" className="text-foreground">
-                Who
-              </Label>
-              <p className="text-xs text-muted-foreground -mt-1">
-                The people this event is designed for — industry, role, experience level, or
-                community.
-              </p>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="who" className="text-foreground">
+                  Who
+                </Label>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <HelpCircle className="h-4 w-4 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground" />
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="max-w-xs">
+                      The people this event is designed for — industry, role, experience level, or
+                      community.
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
               <Textarea
                 id="who"
                 name="who"

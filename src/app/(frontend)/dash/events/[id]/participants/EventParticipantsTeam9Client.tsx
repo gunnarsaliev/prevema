@@ -1,9 +1,13 @@
 'use client'
 
+import { useMemo, useState } from 'react'
 import { Team9 } from '@/components/team9'
 import type { QuickViewItem } from '@/app/(frontend)/dash/components/QuickViewDrawer'
 import { CreateParticipantRoleDrawer } from '../../../participants/create/CreateParticipantRoleDrawer'
 import { CreateParticipantDrawer } from '../../../participants/create/CreateParticipantDrawer'
+import { GenerateWithPrevemaDrawer } from '../../../participants/GenerateWithPrevemaDrawer'
+import type { AvailableParticipant } from '../../../participants/GenerateWithPrevemaDrawer'
+import { Button } from '@/components/ui/button'
 
 interface Member {
   name: string
@@ -21,6 +25,7 @@ interface EventParticipantsTeam9ClientProps {
   categories: string[]
   members: Member[]
   eventId: string
+  organizationId: string | null
 }
 
 /**
@@ -34,36 +39,77 @@ export function EventParticipantsTeam9Client({
   categories,
   members,
   eventId,
+  organizationId,
 }: EventParticipantsTeam9ClientProps) {
+  const [generateDesignOpen, setGenerateDesignOpen] = useState(false)
+
+  const availableParticipants = useMemo<AvailableParticipant[]>(
+    () =>
+      members
+        .filter((m) => m.detailItem?.id != null)
+        .map((m) => ({
+          id: m.detailItem!.id as number,
+          name: m.name,
+          roleId: m.roleId ?? null,
+          roleName: m.categories,
+        })),
+    [members],
+  )
+
+  const participantIds = useMemo(
+    () => members.filter((m) => m.detailItem?.id != null).map((m) => String(m.detailItem!.id)),
+    [members],
+  )
+
+  const participantRoleIds = useMemo(
+    () => Array.from(new Set(members.filter((m) => m.roleId != null).map((m) => m.roleId!))),
+    [members],
+  )
+
   return (
-    <Team9
-      title={title}
-      description={description}
-      categories={categories}
-      members={members}
-      eventId={eventId}
-      itemLabel="participant"
-      renderCreateCategoryDrawer={(ctx) => (
-        <CreateParticipantRoleDrawer
-          eventId={ctx.eventId ? Number(ctx.eventId) : undefined}
-          open={ctx.open}
-          onOpenChange={ctx.onOpenChange}
-          onCreated={ctx.onCreated}
-        />
-      )}
-      renderCreateItemDrawer={(ctx) =>
-        ctx.eventId && ctx.categoryId != null ? (
-          <CreateParticipantDrawer
+    <>
+      <Team9
+        title={title}
+        description={description}
+        categories={categories}
+        members={members}
+        eventId={eventId}
+        itemLabel="participant"
+        toolbar={
+          <Button size="sm" onClick={() => setGenerateDesignOpen(true)} disabled={!organizationId}>
+            Generate design
+          </Button>
+        }
+        renderCreateCategoryDrawer={(ctx) => (
+          <CreateParticipantRoleDrawer
+            eventId={ctx.eventId ? Number(ctx.eventId) : undefined}
             open={ctx.open}
             onOpenChange={ctx.onOpenChange}
-            eventId={Number(ctx.eventId)}
-            participantRoleId={ctx.categoryId}
-            participantRoleName={ctx.categoryName}
-            onSubmitting={ctx.onSubmitting}
             onCreated={ctx.onCreated}
           />
-        ) : null
-      }
-    />
+        )}
+        renderCreateItemDrawer={(ctx) =>
+          ctx.eventId && ctx.categoryId != null ? (
+            <CreateParticipantDrawer
+              open={ctx.open}
+              onOpenChange={ctx.onOpenChange}
+              eventId={Number(ctx.eventId)}
+              participantRoleId={ctx.categoryId}
+              participantRoleName={ctx.categoryName}
+              onSubmitting={ctx.onSubmitting}
+              onCreated={ctx.onCreated}
+            />
+          ) : null
+        }
+      />
+      <GenerateWithPrevemaDrawer
+        open={generateDesignOpen}
+        onOpenChange={setGenerateDesignOpen}
+        participantIds={participantIds}
+        organizationId={organizationId}
+        participantRoleIds={participantRoleIds}
+        availableParticipants={availableParticipants}
+      />
+    </>
   )
 }

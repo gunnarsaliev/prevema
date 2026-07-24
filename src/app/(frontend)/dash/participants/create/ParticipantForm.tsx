@@ -15,7 +15,12 @@ import { Select } from '@/components/catalyst/select'
 import { Textarea } from '@/components/catalyst/textarea'
 import { Text } from '@/components/catalyst/text'
 import { participantSchema, type ParticipantFormValues } from '@/lib/schemas/participant'
-import { createParticipant, updateParticipant, uploadParticipantImage } from './actions'
+import {
+  createParticipant,
+  createParticipantInDrawer,
+  updateParticipant,
+  uploadParticipantImage,
+} from './actions'
 import { CreateParticipantRoleDrawer } from './CreateParticipantRoleDrawer'
 import { COUNTRY_OPTIONS, getCountryDialingCode, getCountryFlag } from '@/lib/countries'
 
@@ -30,6 +35,13 @@ type ParticipantFormProps =
       events?: EventOption[]
       participantRoles: RoleOption[]
       imageUrlPreview?: string | null
+      /** When provided, form runs in drawer mode: submits via a non-redirecting
+       * action and calls this instead of navigating. */
+      onCreated?: (participant: { id: string }) => void
+      /** Called when Cancel is clicked in drawer mode (ignored otherwise). */
+      onCancel?: () => void
+      /** Reports submit-pending state so a drawer wrapper can render its own submit control. */
+      onPendingChange?: (pending: boolean) => void
     }
   | {
       mode: 'edit'
@@ -70,6 +82,11 @@ function sanitize(data: ParticipantFormValues): ParticipantFormValues {
 export function ParticipantForm(props: ParticipantFormProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
+
+  useEffect(() => {
+    if (props.mode === 'create') props.onPendingChange?.(isPending)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPending])
   const [serverMessage, setServerMessage] = useState<string | null>(null)
   const [roles, setRoles] = useState<RoleOption[]>(props.participantRoles)
   const [roleDrawerOpen, setRoleDrawerOpen] = useState(false)
@@ -181,6 +198,24 @@ export function ParticipantForm(props: ParticipantFormProps) {
       }
 
       if (props.mode === 'create') {
+        if (props.onCreated) {
+          const result = await createParticipantInDrawer(sanitized, imageId ?? undefined)
+          if (!result.success) {
+            if (result.errors) {
+              Object.entries(result.errors).forEach(([field, messages]) => {
+                setError(field as keyof ParticipantFormValues, {
+                  type: 'server',
+                  message: messages?.[0],
+                })
+              })
+            }
+            setServerMessage(result.message ?? 'Something went wrong. Please try again.')
+            return
+          }
+          props.onCreated({ id: result.participantId })
+          return
+        }
+
         const result = await createParticipant(sanitized, imageId ?? undefined)
         if (!result.success) {
           if (result.errors) {
@@ -210,14 +245,31 @@ export function ParticipantForm(props: ParticipantFormProps) {
     })
   }
 
+  const isDrawerMode = props.mode === 'create' && !!props.onCreated
   const cancelHref =
     props.mode === 'edit' ? `/dash/participants/${props.participantId}` : '/dash/participants'
+  const handleCancel = () => {
+    if (props.mode === 'create' && isDrawerMode) {
+      props.onCancel?.()
+      return
+    }
+    router.push(cancelHref)
+  }
+  const sectionClassName = isDrawerMode ? 'space-y-6' : 'grid gap-x-8 gap-y-6 sm:grid-cols-2'
 
   return (
     <>
-      <form onSubmit={handleSubmit(onSubmit)} className="mx-auto max-w-4xl">
-        <Heading>{props.mode === 'edit' ? 'Edit Participant' : 'New Participant'}</Heading>
-        <Divider className="my-10 mt-6" />
+      <form
+        id="participant-form"
+        onSubmit={handleSubmit(onSubmit)}
+        className={isDrawerMode ? undefined : 'mx-auto max-w-4xl'}
+      >
+        {!isDrawerMode && (
+          <>
+            <Heading>{props.mode === 'edit' ? 'Edit Participant' : 'New Participant'}</Heading>
+            <Divider className="my-10 mt-6" />
+          </>
+        )}
 
         {serverMessage && (
           <div className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
@@ -226,7 +278,7 @@ export function ParticipantForm(props: ParticipantFormProps) {
         )}
 
         {/* Event */}
-        <section className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        <section className={sectionClassName}>
           <div className="space-y-1">
             <Subheading>Event</Subheading>
             <Text>The event this participant is associated with.</Text>
@@ -270,7 +322,7 @@ export function ParticipantForm(props: ParticipantFormProps) {
         <Divider className="my-10" soft />
 
         {/* Basics */}
-        <section className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        <section className={sectionClassName}>
           <div className="space-y-1">
             <Subheading>Basics</Subheading>
             <Text>Core identity and role information.</Text>
@@ -371,7 +423,7 @@ export function ParticipantForm(props: ParticipantFormProps) {
         <Divider className="my-10" soft />
 
         {/* Profile */}
-        <section className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        <section className={sectionClassName}>
           <div className="space-y-1">
             <Subheading>Profile</Subheading>
             <Text>Upload a profile image for this participant. JPG, PNG or WebP · Max 5 MB.</Text>
@@ -435,7 +487,7 @@ export function ParticipantForm(props: ParticipantFormProps) {
         <Divider className="my-10" soft />
 
         {/* Contact */}
-        <section className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        <section className={sectionClassName}>
           <div className="space-y-1">
             <Subheading>Contact</Subheading>
             <Text>Optional contact details for this participant.</Text>
@@ -500,7 +552,7 @@ export function ParticipantForm(props: ParticipantFormProps) {
         <Divider className="my-10" soft />
 
         {/* Company */}
-        <section className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        <section className={sectionClassName}>
           <div className="space-y-1">
             <Subheading>Company</Subheading>
             <Text>Affiliation details for this participant.</Text>
@@ -545,7 +597,7 @@ export function ParticipantForm(props: ParticipantFormProps) {
         <Divider className="my-10" soft />
 
         {/* Biography */}
-        <section className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        <section className={sectionClassName}>
           <div className="space-y-1">
             <Subheading>Biography</Subheading>
             <Text>Short bio shown on public profiles.</Text>
@@ -566,7 +618,7 @@ export function ParticipantForm(props: ParticipantFormProps) {
         <Divider className="my-10" soft />
 
         {/* Presentation */}
-        <section className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        <section className={sectionClassName}>
           <div className="space-y-1">
             <Subheading>Presentation</Subheading>
             <Text>Talk or session details, if applicable.</Text>
@@ -615,7 +667,7 @@ export function ParticipantForm(props: ParticipantFormProps) {
         <Divider className="my-10" soft />
 
         {/* Internal notes */}
-        <section className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        <section className={sectionClassName}>
           <div className="space-y-1">
             <Subheading>Internal notes</Subheading>
             <Text>Private notes visible only to your team.</Text>
@@ -633,22 +685,25 @@ export function ParticipantForm(props: ParticipantFormProps) {
           </div>
         </section>
 
-        <Divider className="my-10" soft />
-
-        <div className="flex justify-end gap-4">
-          <Button type="button" plain onClick={() => router.push(cancelHref)} disabled={isPending}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={isPending}>
-            {isPending
-              ? props.mode === 'edit'
-                ? 'Saving…'
-                : 'Creating…'
-              : props.mode === 'edit'
-                ? 'Save changes'
-                : 'Create participant'}
-          </Button>
-        </div>
+        {!isDrawerMode && (
+          <>
+            <Divider className="my-10" soft />
+            <div className="flex justify-end gap-4">
+              <Button type="button" plain onClick={handleCancel} disabled={isPending}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending
+                  ? props.mode === 'edit'
+                    ? 'Saving…'
+                    : 'Creating…'
+                  : props.mode === 'edit'
+                    ? 'Save changes'
+                    : 'Create participant'}
+              </Button>
+            </div>
+          </>
+        )}
       </form>
       <CreateParticipantRoleDrawer
         eventId={selectedEventId}

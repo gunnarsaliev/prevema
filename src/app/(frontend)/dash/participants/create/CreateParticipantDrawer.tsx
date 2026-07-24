@@ -161,13 +161,26 @@ export function CreateParticipantDrawer({
 
   return (
     <Sheet open={open} onOpenChange={(v) => { if (!v) handleClose() }}>
-      <SheetContent side="right" className="flex flex-col sm:max-w-lg p-0">
-        <SheetHeader className="px-6 pt-6 pb-4 border-b">
+      <SheetContent side="right" className="flex flex-col gap-0 sm:max-w-lg p-0" showCloseButton={false}>
+        <SheetHeader className="flex-row items-center justify-between gap-4 space-y-0 border-b px-6 py-4">
           <SheetTitle>New {participantRoleName}</SheetTitle>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={handleClose} disabled={isPending}>
+              Cancel
+            </Button>
+            <Button type="submit" form="create-participant-form" size="sm" disabled={isPending}>
+              {isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
+              {isPending ? 'Creating…' : `Create ${participantRoleName}`}
+            </Button>
+          </div>
         </SheetHeader>
 
-        <ScrollArea className="flex-1">
-          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6 px-6 py-6">
+        <ScrollArea className="min-h-0 flex-1">
+          <form
+            id="create-participant-form"
+            onSubmit={handleSubmit(onSubmit)}
+            className="flex flex-col gap-6 px-6 py-6"
+          >
             {serverMessage && (
               <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
                 {serverMessage}
@@ -307,16 +320,6 @@ export function CreateParticipantDrawer({
             <div className="space-y-1.5">
               <Label htmlFor="cp-notes">Internal notes</Label>
               <Textarea id="cp-notes" {...register('internalNotes')} placeholder="Internal notes…" rows={2} />
-            </div>
-
-            <div className="flex justify-end gap-3 pt-2 pb-2">
-              <Button type="button" variant="outline" onClick={handleClose} disabled={isPending}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
-                {isPending ? 'Creating…' : `Create ${participantRoleName}`}
-              </Button>
             </div>
           </form>
         </ScrollArea>

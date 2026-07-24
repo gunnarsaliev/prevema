@@ -3,11 +3,24 @@
 import { Team9 } from '@/components/team9'
 import { CreateParticipantRoleDrawer } from './create/CreateParticipantRoleDrawer'
 import { CreateParticipantDrawer } from './create/CreateParticipantDrawer'
+import { CreateParticipantFormDrawer } from './CreateParticipantFormDrawer'
+
+interface EventOption {
+  id: number
+  name: string
+}
+
+interface RoleOption {
+  id: number
+  name: string
+}
 
 interface ParticipantsTeam9ClientProps {
   eventId?: string
   toolbar?: React.ReactNode
   cardSlot?: React.ReactNode
+  events: EventOption[]
+  participantRoles: RoleOption[]
 }
 
 /**
@@ -15,7 +28,13 @@ interface ParticipantsTeam9ClientProps {
  * Team9's create-drawer render props are functions, which cannot cross the
  * server→client boundary — this component must own their construction.
  */
-export function ParticipantsTeam9Client({ eventId, toolbar, cardSlot }: ParticipantsTeam9ClientProps) {
+export function ParticipantsTeam9Client({
+  eventId,
+  toolbar,
+  cardSlot,
+  events,
+  participantRoles,
+}: ParticipantsTeam9ClientProps) {
   return (
     <Team9
       categories={[]}
@@ -46,6 +65,16 @@ export function ParticipantsTeam9Client({ eventId, toolbar, cardSlot }: Particip
           />
         ) : null
       }
+      renderCreateItemFallbackDrawer={(ctx) => (
+        <CreateParticipantFormDrawer
+          open={ctx.open}
+          onOpenChange={ctx.onOpenChange}
+          eventId={eventId ? Number(eventId) : undefined}
+          events={eventId ? undefined : events}
+          participantRoles={participantRoles}
+          onCreated={ctx.onCreated}
+        />
+      )}
     />
   )
 }

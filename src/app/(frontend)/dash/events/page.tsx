@@ -1,19 +1,14 @@
 import { Suspense } from 'react'
-import { Button } from '@/components/catalyst/button'
-import { Heading } from '@/components/catalyst/heading'
-import { Input, InputGroup } from '@/components/catalyst/input'
-import { Select } from '@/components/catalyst/select'
 import { headers as getHeaders } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { getCachedUserOrgIds } from '@/lib/cached-queries'
 import { getTwDashEvents, mapEventToCatalyst } from './data'
-import { EventsList } from './EventsList'
-import { EventsListSkeleton } from './EventsListSkeleton'
-import { MagnifyingGlassIcon } from '@heroicons/react/16/solid'
+import { EventsGrid } from './EventsGrid'
+import { EventCardsSkeleton } from './EventCardsSkeleton'
 import type { Metadata } from 'next'
-import { DashBreadcrumb } from '@/components/dash-breadcrumb'
+import { EventsPageShell } from './EventsPageShell'
 
 export const metadata: Metadata = {
   title: 'Events',
@@ -22,13 +17,15 @@ export const metadata: Metadata = {
 async function EventsData({
   userId,
   organizationIds,
+  organizations,
 }: {
   userId: number
   organizationIds: number[]
+  organizations: { id: number; name: string }[]
 }) {
   const rawEvents = await getTwDashEvents(userId, organizationIds)
   const events = rawEvents.map(mapEventToCatalyst)
-  return <EventsList events={events} />
+  return <EventsGrid events={events} organizations={organizations} />
 }
 
 export default async function Events() {
@@ -41,33 +38,24 @@ export default async function Events() {
   const userId = typeof user.id === 'number' ? user.id : Number(user.id)
   const organizationIds = await getCachedUserOrgIds(userId)
 
+  const { docs: orgs } = await payload.find({
+    collection: 'organizations',
+    where: { id: { in: organizationIds } },
+    depth: 0,
+    limit: 100,
+    select: { name: true },
+  })
+  const organizations = orgs.map((o) => ({ id: o.id, name: o.name }))
+
   return (
-    <>
-      <DashBreadcrumb items={[{ label: 'Events' }]} />
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-sm:w-full sm:flex-1">
-          <Heading>Events</Heading>
-          <div className="mt-4 flex max-w-xl gap-4">
-            <div className="flex-1">
-              <InputGroup>
-                <MagnifyingGlassIcon />
-                <Input name="search" placeholder="Search events&hellip;" />
-              </InputGroup>
-            </div>
-            <div>
-              <Select name="sort_by">
-                <option value="name">Sort by name</option>
-                <option value="date">Sort by date</option>
-                <option value="status">Sort by status</option>
-              </Select>
-            </div>
-          </div>
-        </div>
-        <Button href="/dash/events/create">Create event</Button>
-      </div>
-      <Suspense fallback={<EventsListSkeleton />}>
-        <EventsData userId={userId} organizationIds={organizationIds} />
+    <EventsPageShell
+      title="Events"
+      description="Browse and manage all your events."
+      tooltip="All events across your organization"
+    >
+      <Suspense fallback={<EventCardsSkeleton />}>
+        <EventsData userId={userId} organizationIds={organizationIds} organizations={organizations} />
       </Suspense>
-    </>
+    </EventsPageShell>
   )
 }

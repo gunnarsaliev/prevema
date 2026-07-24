@@ -2,7 +2,7 @@
 
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useTransition, useState, useRef } from 'react'
+import { useTransition, useState, useRef, useEffect } from 'react'
 import { HelpCircle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/catalyst/button'
@@ -15,12 +15,22 @@ import { Textarea } from '@/components/catalyst/textarea'
 import { Text } from '@/components/catalyst/text'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { eventSchema, type EventFormValues } from '@/lib/schemas/event'
-import { createEvent, updateEvent, uploadEventImage } from './actions'
+import { createEvent, createEventInDrawer, updateEvent, uploadEventImage } from './actions'
 
 type OrgOption = { id: number; name: string }
 
 type EventFormProps =
-  | { mode: 'create'; organizations: OrgOption[] }
+  | {
+      mode: 'create'
+      organizations: OrgOption[]
+      /** When provided, form runs in drawer mode: submits via a non-redirecting
+       * action and calls this instead of navigating. */
+      onCreated?: (event: { id: string }) => void
+      /** Called when Cancel is clicked in drawer mode (ignored otherwise). */
+      onCancel?: () => void
+      /** Reports submit-pending state so a drawer wrapper can render its own submit control. */
+      onPendingChange?: (pending: boolean) => void
+    }
   | {
       mode: 'edit'
       eventId: string
@@ -46,6 +56,11 @@ function sanitizeEventData(data: EventFormValues): EventFormValues {
 export function EventForm(props: EventFormProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
+
+  useEffect(() => {
+    if (props.mode === 'create') props.onPendingChange?.(isPending)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPending])
   const [serverMessage, setServerMessage] = useState<string | null>(null)
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(
@@ -76,14 +91,27 @@ export function EventForm(props: EventFormProps) {
           organization: organizations.length === 1 ? organizations[0].id : undefined,
         }
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+  const [isDraggingImage, setIsDraggingImage] = useState(false)
+
+  const acceptImageFile = (file: File) => {
     setImageError(null)
     setImageFile(file)
     setImagePreview(URL.createObjectURL(file))
     setExistingImageRemoved(false)
+  }
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    acceptImageFile(file)
     e.target.value = ''
+  }
+
+  const handleImageDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    setIsDraggingImage(false)
+    const file = e.dataTransfer.files?.[0]
+    if (file) acceptImageFile(file)
   }
 
   const removeImage = () => {
@@ -129,6 +157,24 @@ export function EventForm(props: EventFormProps) {
       }
 
       if (props.mode === 'create') {
+        if (props.onCreated) {
+          const result = await createEventInDrawer(sanitized, imageId ?? undefined)
+          if (!result.success) {
+            if (result.errors) {
+              Object.entries(result.errors).forEach(([field, messages]) => {
+                setError(field as keyof EventFormValues, {
+                  type: 'server',
+                  message: messages?.[0],
+                })
+              })
+            }
+            setServerMessage(result.message ?? 'Something went wrong. Please try again.')
+            return
+          }
+          props.onCreated({ id: result.eventId })
+          return
+        }
+
         const result = await createEvent(sanitized, imageId ?? undefined)
         if (!result.success) {
           if (result.errors) {
@@ -158,12 +204,30 @@ export function EventForm(props: EventFormProps) {
     })
   }
 
+  const isDrawerMode = props.mode === 'create' && !!props.onCreated
   const cancelHref = props.mode === 'edit' ? `/dash/events/${props.eventId}` : '/dash/events'
+  const handleCancel = () => {
+    if (props.mode === 'create' && isDrawerMode) {
+      props.onCancel?.()
+      return
+    }
+    router.push(cancelHref)
+  }
+
+  const sectionClassName = isDrawerMode ? 'space-y-6' : 'grid gap-x-8 gap-y-6 sm:grid-cols-2'
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="mx-auto max-w-4xl">
-      <Heading>{props.mode === 'edit' ? 'Edit Event' : 'New Event'}</Heading>
-      <Divider className="my-10 mt-6" />
+    <form
+      id="event-form"
+      onSubmit={handleSubmit(onSubmit)}
+      className={isDrawerMode ? undefined : 'mx-auto max-w-4xl'}
+    >
+      {!isDrawerMode && (
+        <>
+          <Heading>{props.mode === 'edit' ? 'Edit Event' : 'New Event'}</Heading>
+          <Divider className="my-10 mt-6" />
+        </>
+      )}
 
       {serverMessage && (
         <div className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
@@ -172,13 +236,53 @@ export function EventForm(props: EventFormProps) {
       )}
 
       {/* Event Image */}
-      <section className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+      <section className={sectionClassName}>
         <div className="space-y-1">
           <Subheading>Event Image</Subheading>
           <Text>Upload a cover image for your event. JPG, PNG or WebP · Max 5 MB.</Text>
         </div>
         <div>
-          {imagePreview ? (
+          {isDrawerMode ? (
+            <div
+              onDragOver={(e) => {
+                e.preventDefault()
+                setIsDraggingImage(true)
+              }}
+              onDragLeave={() => setIsDraggingImage(false)}
+              onDrop={handleImageDrop}
+              onClick={() => fileInputRef.current?.click()}
+              className={`flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center transition-colors ${
+                isDraggingImage
+                  ? 'border-primary bg-accent/50'
+                  : 'border-border hover:bg-accent/30'
+              }`}
+            >
+              {imagePreview ? (
+                <>
+                  <img
+                    src={imagePreview}
+                    alt="Event image"
+                    className="size-24 rounded-lg object-cover"
+                  />
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      plain
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        removeImage()
+                      }}
+                      disabled={isPending}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <Text>Drag and drop an image here, or click to browse.</Text>
+              )}
+            </div>
+          ) : imagePreview ? (
             <div className="flex items-start gap-4">
               <img
                 src={imagePreview}
@@ -229,7 +333,7 @@ export function EventForm(props: EventFormProps) {
       {/* Organization — only shown in create mode when user belongs to 2+ orgs */}
       {props.mode === 'create' && organizations.length >= 2 && (
         <>
-          <section className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+          <section className={sectionClassName}>
             <div className="space-y-1">
               <Subheading>Organization</Subheading>
               <Text>Select the organization this event belongs to.</Text>
@@ -265,7 +369,7 @@ export function EventForm(props: EventFormProps) {
       )}
 
       {/* Basic details */}
-      <section className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+      <section className={sectionClassName}>
         <div className="space-y-1">
           <Subheading>Event Details</Subheading>
           <Text>Core information about your event.</Text>
@@ -358,7 +462,7 @@ export function EventForm(props: EventFormProps) {
       <Divider className="my-10" soft />
 
       {/* Description */}
-      <section className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+      <section className={sectionClassName}>
         <div className="space-y-1">
           <Subheading>Description</Subheading>
           <Text>A brief overview of what the event is about.</Text>
@@ -379,7 +483,7 @@ export function EventForm(props: EventFormProps) {
       <Divider className="my-10" soft />
 
       {/* Context */}
-      <section className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+      <section className={sectionClassName}>
         <div className="space-y-1">
           <Subheading>Context</Subheading>
           <Text>Help attendees understand the purpose and scope of your event.</Text>
@@ -482,22 +586,25 @@ export function EventForm(props: EventFormProps) {
         </TooltipProvider>
       </section>
 
-      <Divider className="my-10" soft />
-
-      <div className="flex justify-end gap-4">
-        <Button type="button" plain onClick={() => router.push(cancelHref)} disabled={isPending}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={isPending}>
-          {isPending
-            ? props.mode === 'edit'
-              ? 'Saving…'
-              : 'Creating…'
-            : props.mode === 'edit'
-              ? 'Save changes'
-              : 'Create event'}
-        </Button>
-      </div>
+      {!isDrawerMode && (
+        <>
+          <Divider className="my-10" soft />
+          <div className="flex justify-end gap-4">
+            <Button type="button" plain onClick={handleCancel} disabled={isPending}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isPending}>
+              {isPending
+                ? props.mode === 'edit'
+                  ? 'Saving…'
+                  : 'Creating…'
+                : props.mode === 'edit'
+                  ? 'Save changes'
+                  : 'Create event'}
+            </Button>
+          </div>
+        </>
+      )}
     </form>
   )
 }

@@ -35,7 +35,7 @@ export const getTwDashEvents = cache(async (userId: number, organizationIds: num
         where: organizationIds.length > 0 ? { organization: { in: organizationIds } } : undefined,
         depth: 1,
         limit: 200,
-        sort: '-startDate',
+        sort: 'startDate',
       })
 
       return docs as Event[]

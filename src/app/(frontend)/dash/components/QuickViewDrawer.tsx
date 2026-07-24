@@ -5,9 +5,17 @@ import { AnimatePresence, motion } from 'motion/react'
 import * as Headless from '@headlessui/react'
 import { XMarkIcon } from '@heroicons/react/16/solid'
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/20/solid'
+import { MoreHorizontal } from 'lucide-react'
 import { Badge } from '@/components/catalyst/badge'
 import { Button } from '@/components/catalyst/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Button as IconButton } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 
 export type BadgeColor =
   | 'red'
@@ -44,6 +52,11 @@ export interface QuickViewItem {
   title: string
   subtitle?: string
   imageUrl?: string | null
+  /** How the header image is displayed. 'contain' (default) fits logos/avatars in a padded box; 'cover' fills the full width, edge-to-edge. */
+  imageFit?: 'contain' | 'cover'
+  /** Drawer layout. 'header-first' (default): title/badges row, then image, then actions as stacked buttons.
+   * 'image-first': image at the very top, title/badges below it, actions collapsed into a three-dot menu (View/Edit/Delete). */
+  layout?: 'header-first' | 'image-first'
   badges?: Array<{ label: string; color: BadgeColor; icon?: React.ReactNode }>
   fields?: QuickViewField[]
   sections?: QuickViewSection[]
@@ -109,104 +122,234 @@ export function QuickViewDrawer({ item, onClose, onDelete }: QuickViewDrawerProp
                     className="flex h-full flex-col overflow-y-auto bg-white shadow-xl dark:bg-zinc-900"
                   >
                     {displayItem && (
-                      <>
-                        {/* Header */}
-                        <div className="flex items-start gap-4 border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <Headless.DialogTitle className="text-sm/5 font-semibold text-zinc-950 dark:text-white">
-                              {displayItem.title}
-                            </Headless.DialogTitle>
-                            {(displayItem.badges?.length || displayItem.subtitle) && (
-                              <div className="flex flex-wrap items-center gap-2">
-                                {displayItem.badges?.map((badge, i) => (
-                                  <Badge key={i} color={badge.color}>
-                                    {badge.icon}
-                                    {badge.label}
-                                  </Badge>
-                                ))}
-                                {displayItem.subtitle && (
-                                  <span className="text-xs italic text-zinc-500 dark:text-zinc-400">
-                                    {displayItem.subtitle}
-                                  </span>
-                                )}
+                      displayItem.layout === 'image-first' ? (
+                        <>
+                          {/* Image */}
+                          <div className="relative h-48 w-full shrink-0 overflow-hidden border-b border-zinc-100 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/50">
+                            {displayItem.imageUrl ? (
+                              <>
+                                {!imageLoaded && <Skeleton className="absolute inset-0" />}
+                                <img
+                                  src={displayItem.imageUrl}
+                                  alt=""
+                                  onLoad={() => setImageLoaded(true)}
+                                  className={`size-full object-cover transition-opacity duration-300 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
+                                />
+                              </>
+                            ) : (
+                              <div className="flex size-full items-center justify-center text-2xl font-medium text-zinc-400 dark:text-zinc-500">
+                                {displayItem.title.charAt(0).toUpperCase()}
                               </div>
                             )}
+
+                            <button
+                              type="button"
+                              onClick={onClose}
+                              className="absolute top-3 right-3 z-10 rounded-md bg-white/90 p-1 text-zinc-500 hover:text-zinc-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 dark:bg-zinc-900/90 dark:text-zinc-400 dark:hover:text-zinc-200"
+                              aria-label="Close"
+                            >
+                              <XMarkIcon className="size-5" />
+                            </button>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={onClose}
-                            className="shrink-0 rounded-md p-1 text-zinc-400 hover:text-zinc-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 dark:hover:text-zinc-300"
-                            aria-label="Close"
-                          >
-                            <XMarkIcon className="size-5" />
-                          </button>
-                        </div>
-
-                        {/* Logo */}
-                        {displayItem.imageUrl && (
-                          <div className="relative flex h-32 w-full shrink-0 items-center justify-center overflow-hidden border-b border-zinc-100 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/50">
-                            {!imageLoaded && <Skeleton className="absolute inset-0" />}
-                            <img
-                              src={displayItem.imageUrl}
-                              alt=""
-                              onLoad={() => setImageLoaded(true)}
-                              className={`max-h-full max-w-full object-contain transition-opacity duration-300 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
-                            />
-                          </div>
-                        )}
-
-                        {/* Body */}
-                        <div className="flex flex-1 flex-col gap-5 px-5 pt-4 pb-5">
-                          {displayItem.fields && displayItem.fields.length > 0 && (
-                            <dl className="space-y-2.5">
-                              {displayItem.fields.map((field, i) => (
-                                <div
-                                  key={i}
-                                  className="flex items-start gap-2.5 text-sm/6 text-zinc-600 dark:text-zinc-400"
-                                >
-                                  <span className="mt-0.5 shrink-0">{field.icon}</span>
-                                  <dd>{field.text}</dd>
+                          {/* Header */}
+                          <div className="flex items-start gap-4 border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <Headless.DialogTitle className="text-sm/5 font-semibold text-zinc-950 dark:text-white">
+                                <a href={displayItem.detailHref} className="hover:underline">
+                                  {displayItem.title}
+                                </a>
+                              </Headless.DialogTitle>
+                              {(displayItem.badges?.length || displayItem.subtitle) && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                  {displayItem.badges?.map((badge, i) => (
+                                    <Badge key={i} color={badge.color}>
+                                      {badge.icon}
+                                      {badge.label}
+                                    </Badge>
+                                  ))}
+                                  {displayItem.subtitle && (
+                                    <span className="text-xs italic text-zinc-500 dark:text-zinc-400">
+                                      {displayItem.subtitle}
+                                    </span>
+                                  )}
                                 </div>
-                              ))}
-                            </dl>
-                          )}
+                              )}
+                            </div>
 
-                          {displayItem.sections && displayItem.sections.length > 0 && (
-                            <>
-                              <hr className="border-zinc-100 dark:border-zinc-800" />
-                              <div className="space-y-4">
-                                {displayItem.sections.map((section, i) => (
-                                  <Section key={i} title={section.title}>
-                                    {section.content}
-                                  </Section>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <IconButton
+                                  variant="ghost"
+                                  size="icon"
+                                  className="size-8 shrink-0 text-zinc-500 dark:text-zinc-400"
+                                  aria-label="More options"
+                                >
+                                  <MoreHorizontal className="size-4" />
+                                </IconButton>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem asChild>
+                                  <a href={displayItem.detailHref}>View</a>
+                                </DropdownMenuItem>
+                                {displayItem.editHref && (
+                                  <DropdownMenuItem asChild>
+                                    <a href={displayItem.editHref}>Edit</a>
+                                  </DropdownMenuItem>
+                                )}
+                                {onDelete && (
+                                  <DropdownMenuItem
+                                    variant="destructive"
+                                    onClick={() => onDelete(displayItem.id)}
+                                  >
+                                    Delete
+                                  </DropdownMenuItem>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+
+                          {/* Body */}
+                          <div className="flex flex-1 flex-col gap-5 px-5 pt-4 pb-5">
+                            {displayItem.fields && displayItem.fields.length > 0 && (
+                              <dl className="space-y-2.5">
+                                {displayItem.fields.map((field, i) => (
+                                  <div
+                                    key={i}
+                                    className="flex items-start gap-2.5 text-sm/6 text-zinc-600 dark:text-zinc-400"
+                                  >
+                                    <span className="mt-0.5 shrink-0">{field.icon}</span>
+                                    <dd>{field.text}</dd>
+                                  </div>
                                 ))}
-                              </div>
-                            </>
-                          )}
-
-                          <div className="mt-auto flex flex-col gap-2 pt-2">
-                            {displayItem.editHref && (
-                              <Button href={displayItem.editHref} className="w-full">
-                                Edit
-                              </Button>
+                              </dl>
                             )}
-                            <Button href={displayItem.detailHref} className="w-full">
-                              <ArrowTopRightOnSquareIcon className="size-4" />
-                              View full details
-                            </Button>
-                            {onDelete && (
-                              <Button
-                                plain
-                                onClick={() => onDelete(displayItem.id)}
-                                className="w-full text-red-600 dark:text-red-400"
-                              >
-                                Delete
-                              </Button>
+
+                            {displayItem.sections && displayItem.sections.length > 0 && (
+                              <>
+                                <hr className="border-zinc-100 dark:border-zinc-800" />
+                                <div className="space-y-4">
+                                  {displayItem.sections.map((section, i) => (
+                                    <Section key={i} title={section.title}>
+                                      {section.content}
+                                    </Section>
+                                  ))}
+                                </div>
+                              </>
                             )}
                           </div>
-                        </div>
-                      </>
+                        </>
+                      ) : (
+                        <>
+                          {/* Header */}
+                          <div className="flex items-start gap-4 border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <Headless.DialogTitle className="text-sm/5 font-semibold text-zinc-950 dark:text-white">
+                                {displayItem.title}
+                              </Headless.DialogTitle>
+                              {(displayItem.badges?.length || displayItem.subtitle) && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                  {displayItem.badges?.map((badge, i) => (
+                                    <Badge key={i} color={badge.color}>
+                                      {badge.icon}
+                                      {badge.label}
+                                    </Badge>
+                                  ))}
+                                  {displayItem.subtitle && (
+                                    <span className="text-xs italic text-zinc-500 dark:text-zinc-400">
+                                      {displayItem.subtitle}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={onClose}
+                              className="shrink-0 rounded-md p-1 text-zinc-400 hover:text-zinc-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 dark:hover:text-zinc-300"
+                              aria-label="Close"
+                            >
+                              <XMarkIcon className="size-5" />
+                            </button>
+                          </div>
+
+                          {/* Image */}
+                          {displayItem.imageUrl &&
+                            (displayItem.imageFit === 'cover' ? (
+                              <div className="relative h-48 w-full shrink-0 overflow-hidden border-b border-zinc-100 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/50">
+                                {!imageLoaded && <Skeleton className="absolute inset-0" />}
+                                <img
+                                  src={displayItem.imageUrl}
+                                  alt=""
+                                  onLoad={() => setImageLoaded(true)}
+                                  className={`size-full object-cover transition-opacity duration-300 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
+                                />
+                              </div>
+                            ) : (
+                              <div className="relative flex h-32 w-full shrink-0 items-center justify-center overflow-hidden border-b border-zinc-100 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/50">
+                                {!imageLoaded && <Skeleton className="absolute inset-0" />}
+                                <img
+                                  src={displayItem.imageUrl}
+                                  alt=""
+                                  onLoad={() => setImageLoaded(true)}
+                                  className={`max-h-full max-w-full object-contain transition-opacity duration-300 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
+                                />
+                              </div>
+                            ))}
+
+                          {/* Body */}
+                          <div className="flex flex-1 flex-col gap-5 px-5 pt-4 pb-5">
+                            {displayItem.fields && displayItem.fields.length > 0 && (
+                              <dl className="space-y-2.5">
+                                {displayItem.fields.map((field, i) => (
+                                  <div
+                                    key={i}
+                                    className="flex items-start gap-2.5 text-sm/6 text-zinc-600 dark:text-zinc-400"
+                                  >
+                                    <span className="mt-0.5 shrink-0">{field.icon}</span>
+                                    <dd>{field.text}</dd>
+                                  </div>
+                                ))}
+                              </dl>
+                            )}
+
+                            {displayItem.sections && displayItem.sections.length > 0 && (
+                              <>
+                                <hr className="border-zinc-100 dark:border-zinc-800" />
+                                <div className="space-y-4">
+                                  {displayItem.sections.map((section, i) => (
+                                    <Section key={i} title={section.title}>
+                                      {section.content}
+                                    </Section>
+                                  ))}
+                                </div>
+                              </>
+                            )}
+
+                            <div className="mt-auto flex flex-col gap-2 pt-2">
+                              {displayItem.editHref && (
+                                <Button href={displayItem.editHref} className="w-full">
+                                  Edit
+                                </Button>
+                              )}
+                              <Button href={displayItem.detailHref} className="w-full">
+                                <ArrowTopRightOnSquareIcon className="size-4" />
+                                View full details
+                              </Button>
+                              {onDelete && (
+                                <Button
+                                  plain
+                                  onClick={() => onDelete(displayItem.id)}
+                                  className="w-full text-red-600 dark:text-red-400"
+                                >
+                                  Delete
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        </>
+                      )
                     )}
                   </motion.div>
                 </Headless.DialogPanel>

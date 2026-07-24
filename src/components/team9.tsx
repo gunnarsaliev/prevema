@@ -266,6 +266,14 @@ interface Team9Props {
     onCreated: () => void
     onSubmitting: (submitting: boolean) => void
   }) => React.ReactNode
+  /** Renders a fallback create-item drawer for the "Add new {itemLabel}" card when no eventId/category
+   * is selected yet (e.g. the full ParticipantForm with its own event/role pickers). When omitted,
+   * falls back to navigating to the standalone create page (previous behavior). */
+  renderCreateItemFallbackDrawer?: (ctx: {
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    onCreated: () => void
+  }) => React.ReactNode
 }
 
 const Team9 = ({
@@ -282,6 +290,7 @@ const Team9 = ({
   cardSlot,
   renderCreateCategoryDrawer,
   renderCreateItemDrawer,
+  renderCreateItemFallbackDrawer,
 }: Team9Props) => {
   const CREATE_TAB = '__create__'
 
@@ -313,6 +322,7 @@ const Team9 = ({
   const [selectedDetail, setSelectedDetail] = useState<QuickViewItem | null>(null)
   const [createParticipantOpen, setCreateParticipantOpen] = useState(false)
   const [isCreatingParticipant, setIsCreatingParticipant] = useState(false)
+  const [createFallbackOpen, setCreateFallbackOpen] = useState(false)
 
   const selectedRoleId =
     members.find((m) => m.categories === selectedCategory)?.roleId ??
@@ -412,13 +422,19 @@ const Team9 = ({
             <button
               key="add-participant"
               type="button"
-              onClick={() =>
-                eventId && selectedRoleId != null
-                  ? setCreateParticipantOpen(true)
-                  : (window.location.href = eventId
-                      ? `/dash/participants/create?eventId=${eventId}`
-                      : '/dash/participants/create')
-              }
+              onClick={() => {
+                if (eventId && selectedRoleId != null) {
+                  setCreateParticipantOpen(true)
+                  return
+                }
+                if (renderCreateItemFallbackDrawer) {
+                  setCreateFallbackOpen(true)
+                  return
+                }
+                window.location.href = eventId
+                  ? `/dash/participants/create?eventId=${eventId}`
+                  : '/dash/participants/create'
+              }}
               className="relative flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-background p-7 text-center transition-colors hover:bg-accent/50"
             >
               <div className="flex size-28 items-center justify-center rounded-full border border-border bg-muted">
@@ -508,6 +524,11 @@ const Team9 = ({
           onSubmitting: setIsCreatingParticipant,
           onCreated: () => { router.refresh(); setIsCreatingParticipant(false) },
         })}
+      {renderCreateItemFallbackDrawer?.({
+        open: createFallbackOpen,
+        onOpenChange: setCreateFallbackOpen,
+        onCreated: () => router.refresh(),
+      })}
     </section>
   )
 }
