@@ -1,6 +1,6 @@
 'use client'
 
-import { MoreHorizontal, Plus, SearchIcon } from 'lucide-react'
+import { Check, Copy, ExternalLink, MoreHorizontal, Plus, SearchIcon, Share2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
@@ -247,6 +247,13 @@ interface Team9Props {
   hideCategories?: boolean
   /** Extra controls rendered on the right side of the count bar. */
   toolbar?: React.ReactNode
+  /**
+   * Base URL for the public registration form (e.g. "/participant-register").
+   * When provided, External Link / Share / Copy links are shown next to the count
+   * for the selected category, linking to `{publicFormUrlBase}/{selectedRoleId}`
+   * (or `{publicFormUrlBase}/{selectedRoleId}/{eventId}` when an event is scoped).
+   */
+  publicFormUrlBase?: string
   /** When provided, renders this instead of the member cards — keeps the "Add new" card visible. Pass a Suspense boundary here to stream cards in. */
   cardSlot?: React.ReactNode
   /** Renders the "create new category" drawer (e.g. the participant-role or partner-type create drawer). Used for the tabs-row "Create new" entry when onCreateTab is not supplied. */
@@ -287,6 +294,7 @@ const Team9 = ({
   onCreateTab,
   hideCategories = false,
   toolbar,
+  publicFormUrlBase,
   cardSlot,
   renderCreateCategoryDrawer,
   renderCreateItemDrawer,
@@ -297,7 +305,10 @@ const Team9 = ({
   const router = useRouter()
   const [extraCategories, setExtraCategories] = useState<{ name: string; id: number }[]>([])
   const allCategories = useMemo(
-    () => [...categories, ...extraCategories.map((c) => c.name).filter((n) => !categories.includes(n))],
+    () => [
+      ...categories,
+      ...extraCategories.map((c) => c.name).filter((n) => !categories.includes(n)),
+    ],
     [categories, extraCategories],
   )
   const [selectedCategory, setSelectedCategory] = useState<string>(allCategories[0] ?? '')
@@ -323,6 +334,7 @@ const Team9 = ({
   const [createParticipantOpen, setCreateParticipantOpen] = useState(false)
   const [isCreatingParticipant, setIsCreatingParticipant] = useState(false)
   const [createFallbackOpen, setCreateFallbackOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   const selectedRoleId =
     members.find((m) => m.categories === selectedCategory)?.roleId ??
@@ -350,7 +362,7 @@ const Team9 = ({
     <section className={cn('pt-4 pb-32', className)}>
       <div className="container">
         <div className="mt-4">
-          <div className="flex flex-col justify-between gap-4 md:flex-row">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
             {!hideCategories && (
               <Tabs
                 value={selectedCategory}
@@ -388,13 +400,63 @@ const Team9 = ({
                 </ScrollableTabsList>
               </Tabs>
             )}
+            {publicFormUrlBase && selectedRoleId != null && (
+              <div className="flex items-center gap-3 text-sm">
+                <a
+                  href={
+                    eventId
+                      ? `${publicFormUrlBase}/${selectedRoleId}/${eventId}`
+                      : `${publicFormUrlBase}/${selectedRoleId}`
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-primary hover:underline"
+                >
+                  Public form
+                  <ExternalLink className="size-3.5" />
+                </a>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const url = eventId
+                      ? `${window.location.origin}${publicFormUrlBase}/${selectedRoleId}/${eventId}`
+                      : `${window.location.origin}${publicFormUrlBase}/${selectedRoleId}`
+                    if (navigator.share) {
+                      try {
+                        await navigator.share({ url })
+                      } catch {
+                        /* cancelled */
+                      }
+                    } else if (navigator.clipboard) {
+                      await navigator.clipboard.writeText(url)
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 text-primary hover:underline"
+                >
+                  <Share2 className="size-3.5" />
+                  Share
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const url = eventId
+                      ? `${window.location.origin}${publicFormUrlBase}/${selectedRoleId}/${eventId}`
+                      : `${window.location.origin}${publicFormUrlBase}/${selectedRoleId}`
+                    await navigator.clipboard.writeText(url)
+                    setCopied(true)
+                    setTimeout(() => setCopied(false), 2000)
+                  }}
+                  className="inline-flex items-center gap-1 text-primary hover:underline"
+                >
+                  {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                  {copied ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+            )}
           </div>
           <div className="mt-6 flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">
-              {filteredMembers.length} Participants
-            </span>
+            <span className="text-muted-foreground">{filteredMembers.length} Participants</span>
             <div className="flex items-center gap-2">
-              {toolbar}
               <div
                 className={cn(
                   'flex items-center overflow-hidden transition-all duration-300 ease-out',
@@ -416,6 +478,7 @@ const Team9 = ({
               >
                 <SearchIcon className="size-4" />
               </Button>
+              {toolbar}
             </div>
           </div>
           <div className="mt-9 grid gap-8 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -455,50 +518,51 @@ const Team9 = ({
                 </div>
               </div>
             )}
-            {cardSlot ?? filteredMembers.map((member, idx) => (
-              <div
-                key={idx}
-                className="relative rounded-2xl border border-border bg-background p-7 text-center"
-              >
-                {member.detailItem && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="absolute top-3 right-3 size-8 text-muted-foreground"
-                    aria-label="View details"
-                    onClick={() => setSelectedDetail(member.detailItem!)}
-                  >
-                    <MoreHorizontal className="size-4" />
-                  </Button>
-                )}
-                <img
-                  src={member.image}
-                  alt={member.name}
-                  className="mx-auto aspect-square size-28 rounded-full border border-border object-cover"
-                />
-                <div className="mt-6 flex flex-col justify-center">
-                  {member.detailHref ? (
-                    <a
-                      href={member.detailHref}
-                      className="text-xl font-medium text-primary hover:underline"
+            {cardSlot ??
+              filteredMembers.map((member, idx) => (
+                <div
+                  key={idx}
+                  className="relative rounded-2xl border border-border bg-background p-7 text-center"
+                >
+                  {member.detailItem && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="absolute top-3 right-3 size-8 text-muted-foreground"
+                      aria-label="View details"
+                      onClick={() => setSelectedDetail(member.detailItem!)}
                     >
-                      {member.name}
-                    </a>
-                  ) : (
-                    <p className="text-xl font-medium text-primary">{member.name}</p>
+                      <MoreHorizontal className="size-4" />
+                    </Button>
                   )}
-                  <p className="text-sm text-muted-foreground">{member.role}</p>
+                  <img
+                    src={member.image}
+                    alt={member.name}
+                    className="mx-auto aspect-square size-28 rounded-full border border-border object-cover"
+                  />
+                  <div className="mt-6 flex flex-col justify-center">
+                    {member.detailHref ? (
+                      <a
+                        href={member.detailHref}
+                        className="text-xl font-medium text-primary hover:underline"
+                      >
+                        {member.name}
+                      </a>
+                    ) : (
+                      <p className="text-xl font-medium text-primary">{member.name}</p>
+                    )}
+                    <p className="text-sm text-muted-foreground">{member.role}</p>
+                  </div>
+                  {typeof member.yearsOfExperience === 'number' && (
+                    <>
+                      <Separator className="my-6 bg-linear-to-r from-background via-border to-background" />
+                      <p className="text-sm text-muted-foreground">
+                        {member.yearsOfExperience} years of experience
+                      </p>
+                    </>
+                  )}
                 </div>
-                {typeof member.yearsOfExperience === 'number' && (
-                  <>
-                    <Separator className="my-6 bg-linear-to-r from-background via-border to-background" />
-                    <p className="text-sm text-muted-foreground">
-                      {member.yearsOfExperience} years of experience
-                    </p>
-                  </>
-                )}
-              </div>
-            ))}
+              ))}
           </div>
         </div>
       </div>
@@ -522,7 +586,10 @@ const Team9 = ({
           categoryId: selectedRoleId,
           categoryName: selectedCategory,
           onSubmitting: setIsCreatingParticipant,
-          onCreated: () => { router.refresh(); setIsCreatingParticipant(false) },
+          onCreated: () => {
+            router.refresh()
+            setIsCreatingParticipant(false)
+          },
         })}
       {renderCreateItemFallbackDrawer?.({
         open: createFallbackOpen,

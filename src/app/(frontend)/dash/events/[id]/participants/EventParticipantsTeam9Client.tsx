@@ -7,6 +7,7 @@ import { CreateParticipantRoleDrawer } from '../../../participants/create/Create
 import { CreateParticipantDrawer } from '../../../participants/create/CreateParticipantDrawer'
 import { GenerateWithPrevemaDrawer } from '../../../participants/GenerateWithPrevemaDrawer'
 import type { AvailableParticipant } from '../../../participants/GenerateWithPrevemaDrawer'
+import { BulkEmailDrawer } from '@/components/BulkEmailDrawer'
 import { Button } from '@/components/ui/button'
 
 interface Member {
@@ -42,6 +43,7 @@ export function EventParticipantsTeam9Client({
   organizationId,
 }: EventParticipantsTeam9ClientProps) {
   const [generateDesignOpen, setGenerateDesignOpen] = useState(false)
+  const [sendEmailOpen, setSendEmailOpen] = useState(false)
 
   const availableParticipants = useMemo<AvailableParticipant[]>(
     () =>
@@ -75,10 +77,25 @@ export function EventParticipantsTeam9Client({
         members={members}
         eventId={eventId}
         itemLabel="participant"
+        publicFormUrlBase="/participant-register"
         toolbar={
-          <Button size="sm" onClick={() => setGenerateDesignOpen(true)} disabled={!organizationId}>
-            Generate design
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSendEmailOpen(true)}
+              disabled={!organizationId}
+            >
+              Send emails
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setGenerateDesignOpen(true)}
+              disabled={!organizationId}
+            >
+              Generate design
+            </Button>
+          </div>
         }
         renderCreateCategoryDrawer={(ctx) => (
           <CreateParticipantRoleDrawer
@@ -110,6 +127,15 @@ export function EventParticipantsTeam9Client({
         participantRoleIds={participantRoleIds}
         availableParticipants={availableParticipants}
       />
+      {organizationId && (
+        <BulkEmailDrawer
+          open={sendEmailOpen}
+          onOpenChange={setSendEmailOpen}
+          participantIds={participantIds}
+          organizationId={organizationId}
+          entityType="participant"
+        />
+      )}
     </>
   )
 }

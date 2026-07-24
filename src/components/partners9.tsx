@@ -8,6 +8,7 @@ import { QuickViewDrawer } from '@/app/(frontend)/dash/components/QuickViewDrawe
 import type { QuickViewItem } from '@/app/(frontend)/dash/components/QuickViewDrawer'
 import { GenerateWithPrevemaDrawer } from '@/app/(frontend)/dash/partners/GenerateWithPrevemaDrawer'
 import type { AvailablePartner } from '@/app/(frontend)/dash/partners/GenerateWithPrevemaDrawer'
+import { BulkEmailDrawer } from '@/components/BulkEmailDrawer'
 import { CreatePartnerTypeDrawer } from '@/app/(frontend)/dash/partners/create/CreatePartnerTypeDrawer'
 import { CreatePartnerDrawer } from '@/app/(frontend)/dash/partners/create/CreatePartnerDrawer'
 import { ScrollableTabsList } from '@/components/shadcnblocks/scrollable-tabslist'
@@ -48,7 +49,10 @@ const Partners9 = ({
   const router = useRouter()
   const [extraCategories, setExtraCategories] = useState<{ name: string; id: number }[]>([])
   const allCategories = useMemo(
-    () => [...categories, ...extraCategories.map((c) => c.name).filter((n) => !categories.includes(n))],
+    () => [
+      ...categories,
+      ...extraCategories.map((c) => c.name).filter((n) => !categories.includes(n)),
+    ],
     [categories, extraCategories],
   )
   const [selectedCategory, setSelectedCategory] = useState<string>(allCategories[0] ?? '')
@@ -66,6 +70,7 @@ const Partners9 = ({
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [selectedDetail, setSelectedDetail] = useState<QuickViewItem | null>(null)
   const [createDesignOpen, setCreateDesignOpen] = useState(false)
+  const [sendEmailOpen, setSendEmailOpen] = useState(false)
   const [createPartnerOpen, setCreatePartnerOpen] = useState(false)
   const [isCreatingPartner, setIsCreatingPartner] = useState(false)
 
@@ -156,43 +161,8 @@ const Partners9 = ({
                 </TabsList>
               </ScrollableTabsList>
             </Tabs>
-            <div className="flex items-center justify-end gap-2">
-              <div
-                className={cn(
-                  'flex items-center overflow-hidden transition-all duration-300 ease-out',
-                  isSearchOpen ? 'w-64' : 'w-0',
-                )}
-              >
-                <Input
-                  id="partners9-search"
-                  placeholder="Search partners"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Search"
-                onClick={() => setIsSearchOpen((open) => !open)}
-              >
-                <SearchIcon className="size-4" />
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => setCreateDesignOpen(true)}
-                disabled={!organizationId}
-              >
-                {selectedCategory ? `Create ${selectedCategory} design` : 'Create design'}
-              </Button>
-            </div>
-          </div>
-          <div className="mt-6 flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">
-              {filteredMembers.length} {selectedCategory || 'partners'}
-            </span>
             {selectedPartnerTypeId != null && (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 text-sm">
                 <a
                   href={`/partner-register/${selectedPartnerTypeId}`}
                   target="_blank"
@@ -236,13 +206,58 @@ const Partners9 = ({
                 </button>
               </div>
             )}
+            <div className="flex items-center justify-end gap-2">
+              <div
+                className={cn(
+                  'flex items-center overflow-hidden transition-all duration-300 ease-out',
+                  isSearchOpen ? 'w-64' : 'w-0',
+                )}
+              >
+                <Input
+                  id="partners9-search"
+                  placeholder="Search partners"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Search"
+                onClick={() => setIsSearchOpen((open) => !open)}
+              >
+                <SearchIcon className="size-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSendEmailOpen(true)}
+                disabled={!organizationId}
+              >
+                Send emails
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => setCreateDesignOpen(true)}
+                disabled={!organizationId}
+              >
+                {selectedCategory ? `Create ${selectedCategory} design` : 'Create design'}
+              </Button>
+            </div>
+          </div>
+          <div className="mt-6 flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">
+              {filteredMembers.length} {selectedCategory || 'partners'}
+            </span>
           </div>
           <div className="mt-9 grid gap-8 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <button
               key="add-partner"
               type="button"
               onClick={() =>
-                eventId ? setCreatePartnerOpen(true) : (window.location.href = '/dash/partners/create')
+                eventId
+                  ? setCreatePartnerOpen(true)
+                  : (window.location.href = '/dash/partners/create')
               }
               className="relative flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-background p-7 text-center transition-colors hover:bg-accent/50"
             >
@@ -328,6 +343,15 @@ const Partners9 = ({
         partnerTypeIds={designPartnerTypeIds}
         availablePartners={availablePartners}
       />
+      {organizationId && (
+        <BulkEmailDrawer
+          open={sendEmailOpen}
+          onOpenChange={setSendEmailOpen}
+          participantIds={designPartnerIds}
+          organizationId={organizationId}
+          entityType="partner"
+        />
+      )}
       {eventId && selectedPartnerTypeId != null && (
         <CreatePartnerDrawer
           open={createPartnerOpen}
@@ -336,7 +360,10 @@ const Partners9 = ({
           partnerTypeId={selectedPartnerTypeId}
           partnerTypeName={selectedCategory}
           onSubmitting={setIsCreatingPartner}
-          onCreated={async () => { await router.refresh(); setIsCreatingPartner(false) }}
+          onCreated={async () => {
+            await router.refresh()
+            setIsCreatingPartner(false)
+          }}
         />
       )}
     </section>
