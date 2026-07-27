@@ -46,18 +46,18 @@ const templates: Template[] = [
     height: 540,
   },
   {
-    id: 'story-16-9',
-    name: '16:9 - Story image',
-    backgroundImage: '#ffffff',
-    width: 960,
-    height: 540,
-  },
-  {
-    id: 'social-publication-9-16',
-    name: '9:16 - Social media publication',
+    id: 'story-9-16',
+    name: '9:16 - Story image',
     backgroundImage: '#ffffff',
     width: 540,
     height: 960,
+  },
+  {
+    id: 'social-publication-16-9',
+    name: '16:9 - Social media publication',
+    backgroundImage: '#ffffff',
+    width: 960,
+    height: 540,
   },
 ]
 
@@ -1094,19 +1094,26 @@ export default function ImageTemplateGenerator() {
       case 'design-tools':
         return (
           <DesignToolsPanel
-            onAddText={addTextElement}
-            onAddImage={() => imageInputRef.current?.click()}
-            onAddShape={addShape}
             onAddTextVariable={addTextVariable}
             onAddImageVariable={addImageVariable}
             textVariables={TEXT_VARIABLES}
             imageVariables={IMAGE_VARIABLES}
+            onBackgroundImageUpload={() => backgroundInputRef.current?.click()}
+            participantRoles={participantRoles}
+            partnerTypes={partnerTypes}
+            selectedRoleIds={selectedRoleIds}
+            selectedTypeIds={selectedTypeIds}
+            onSelectedRoleIdsChange={setSelectedRoleIds}
+            onSelectedTypeIdsChange={setSelectedTypeIds}
           />
         )
       case 'canvas-settings':
         return (
           <CanvasSettingsPanel
             selectedTemplate={selectedTemplate}
+            onAddText={addTextElement}
+            onAddImage={() => imageInputRef.current?.click()}
+            onAddShape={addShape}
             onTemplateUpdate={(updates) =>
               setSelectedTemplate((prev) => ({
                 ...prev,
@@ -1151,6 +1158,10 @@ export default function ImageTemplateGenerator() {
     addShape,
     addTextVariable,
     addImageVariable,
+    participantRoles,
+    partnerTypes,
+    selectedRoleIds,
+    selectedTypeIds,
     selectedTemplate,
     currentElements,
     currentSelectedElementId,
@@ -1186,7 +1197,6 @@ export default function ImageTemplateGenerator() {
           if (file) handleBackgroundUpload(file)
         }}
       />
-
       {/* Top Header Bar */}
       <div className="flex items-center gap-2 border-b border-border bg-background px-3 py-2 shrink-0">
         {/* Back button */}
@@ -1224,53 +1234,6 @@ export default function ImageTemplateGenerator() {
             </option>
           ))}
         </select>
-
-        {/* Participant role and partner type selects — create mode only */}
-        {editMode.mode === 'create' && participantRoles.length > 0 && (
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs text-muted-foreground whitespace-nowrap">Roles</span>
-            <select
-              multiple
-              value={selectedRoleIds.map(String)}
-              onChange={(e) => {
-                const selected = Array.from(e.target.selectedOptions).map((o) => Number(o.value))
-                setSelectedRoleIds(selected)
-              }}
-              className="text-sm border border-input bg-background text-foreground rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
-              title="Select participant roles (Ctrl/Cmd+click for multiple)"
-              size={Math.min(participantRoles.length, 3)}
-            >
-              {participantRoles.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {editMode.mode === 'create' && partnerTypes.length > 0 && (
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs text-muted-foreground whitespace-nowrap">Partner types</span>
-            <select
-              multiple
-              value={selectedTypeIds.map(String)}
-              onChange={(e) => {
-                const selected = Array.from(e.target.selectedOptions).map((o) => Number(o.value))
-                setSelectedTypeIds(selected)
-              }}
-              className="text-sm border border-input bg-background text-foreground rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
-              title="Select partner types (Ctrl/Cmd+click for multiple)"
-              size={Math.min(partnerTypes.length, 3)}
-            >
-              {partnerTypes.map((type) => (
-                <option key={type.id} value={type.id}>
-                  {type.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
 
         <div className="flex-1" />
 
@@ -1316,91 +1279,99 @@ export default function ImageTemplateGenerator() {
           <span>{isSaving ? 'Saving...' : editMode.mode === 'edit' ? 'Update' : 'Save'}</span>
         </Button>
       </div>
+      <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+        {/* Formatting Toolbar */}
+        <div className="flex shrink-0 items-center">
+          <div className="flex-1">
+            <FormattingToolbar
+              selectedElement={selectedElement}
+              onElementUpdate={updateElement}
+              onDeleteElement={deleteElement}
+            />
+          </div>
+        </div>
 
-      <div className="flex h-full min-h-0 flex-1 overflow-hidden">
-        {/* Canvas Area */}
-        <div className="flex flex-1 flex-col overflow-hidden h-full">
-          {/* Formatting Toolbar */}
-          <div className="flex items-center">
-            <div className="flex-1">
-              <FormattingToolbar
-                selectedElement={selectedElement}
-                onElementUpdate={updateElement}
-                onDeleteElement={deleteElement}
-              />
-            </div>
-            <div className="border-b border-border px-2 py-3 flex items-center">
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          {/* Canvas Area */}
+          <div className="flex h-full flex-1 flex-col overflow-hidden">
+            {/* Canvas Container - Scrollable independently with ScrollArea */}
+            <ScrollArea className="flex-1 h-full bg-muted/20 dark:bg-background">
+              <div className="flex items-center justify-center h-full py-10 px-10">
+                <CanvasEditor
+                  selectedTemplate={selectedTemplate}
+                  elements={currentElements}
+                  selectedElementId={currentSelectedElementId}
+                  onElementSelect={handleElementSelect}
+                  onElementUpdate={updateElement}
+                  onElementDragEnd={handleElementDragEnd}
+                  onReset={resetCanvas}
+                  onMoveToFront={moveToFront}
+                  onMoveToBack={moveToBack}
+                  onMoveForward={moveForward}
+                  onMoveBackward={moveBackward}
+                  onToggleVisibility={toggleVisibility}
+                  onDeleteElement={deleteElement}
+                />
+              </div>
+            </ScrollArea>
+          </div>
+
+          {!rightSidebarOpen && (
+            <div className="shrink-0 border-l border-border bg-background p-2">
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => setRightSidebarOpen((prev) => !prev)}
+                onClick={() => setRightSidebarOpen(true)}
                 className="h-8 w-8 p-0"
-                title={rightSidebarOpen ? 'Close Settings' : 'Open Settings'}
+                title="Open Settings"
               >
-                {rightSidebarOpen ? (
-                  <PanelRightClose className="h-4 w-4" />
-                ) : (
-                  <PanelRightOpen className="h-4 w-4" />
-                )}
+                <PanelRightOpen className="h-4 w-4" />
               </Button>
             </div>
-          </div>
+          )}
 
-          {/* Canvas Container - Scrollable independently with ScrollArea */}
-          <ScrollArea className="flex-1 h-full bg-muted/20 dark:bg-background">
-            <div className="flex items-center justify-center h-full py-10 px-10">
-              <CanvasEditor
-                selectedTemplate={selectedTemplate}
-                elements={currentElements}
-                selectedElementId={currentSelectedElementId}
-                onElementSelect={handleElementSelect}
-                onElementUpdate={updateElement}
-                onElementDragEnd={handleElementDragEnd}
-                onReset={resetCanvas}
-                onMoveToFront={moveToFront}
-                onMoveToBack={moveToBack}
-                onMoveForward={moveForward}
-                onMoveBackward={moveBackward}
-                onToggleVisibility={toggleVisibility}
-                onDeleteElement={deleteElement}
-              />
-            </div>
-          </ScrollArea>
-        </div>
-
-        {/* Right Sidebar - Collapsible settings panel */}
-        {rightSidebarOpen && (
-          <div className="w-[320px] shrink-0 border-l border-border bg-background flex flex-col h-full">
-            <div className="border-b p-2">
-              <div className="flex items-center gap-1">
-                {toolModules.map((module) => {
-                  const Icon = module.icon
-                  const isActive = activeModuleId === module.id
-                  return (
-                    <button
-                      key={module.id}
-                      type="button"
-                      onClick={() => setActiveModuleId(module.id)}
-                      className={cn(
-                        'flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
-                        isActive && 'bg-accent text-accent-foreground',
-                      )}
-                      title={module.label}
-                    >
-                      <Icon className="size-5" />
-                    </button>
-                  )
-                })}
+          {/* Right Sidebar - Collapsible settings panel */}
+          {rightSidebarOpen && (
+            <div className="w-[320px] shrink-0 border-l border-border bg-background flex flex-col h-full">
+              <div className="border-b p-2">
+                <div className="flex items-center gap-1">
+                  {toolModules.map((module) => {
+                    const Icon = module.icon
+                    const isActive = activeModuleId === module.id
+                    return (
+                      <button
+                        key={module.id}
+                        type="button"
+                        onClick={() => setActiveModuleId(module.id)}
+                        className={cn(
+                          'flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
+                          isActive && 'bg-accent text-accent-foreground',
+                        )}
+                        title={module.label}
+                      >
+                        <Icon className="size-5" />
+                      </button>
+                    )
+                  })}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setRightSidebarOpen(false)}
+                    className="ml-auto h-8 w-8 p-0"
+                    title="Close Settings"
+                  >
+                    <PanelRightClose className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
+              <ScrollArea className="flex-1 overflow-hidden">
+                <div className="p-4">{customPanelContent}</div>
+              </ScrollArea>
             </div>
-            <ScrollArea className="flex-1 overflow-hidden">
-              <div className="p-4">{customPanelContent}</div>
-            </ScrollArea>
-          </div>
-        )}
+          )}
+        </div>
       </div>
-
-      {/* Save Template Dialog */}
+      {/* Save Template Dialog */}{' '}
       {showSaveDialog && (
         <div
           className="fixed inset-0 bg-black/50 dark:bg-black/70 flex items-center justify-center z-50 backdrop-blur-sm"
@@ -1436,7 +1407,6 @@ export default function ImageTemplateGenerator() {
           </div>
         </div>
       )}
-
       {/* Load Template Dialog */}
       {showLoadDialog && (
         <div
@@ -1485,7 +1455,6 @@ export default function ImageTemplateGenerator() {
           </div>
         </div>
       )}
-
       {/* Toast Notifications */}
       <Toaster />
     </>

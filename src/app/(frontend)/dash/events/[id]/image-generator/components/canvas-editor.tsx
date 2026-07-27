@@ -293,11 +293,38 @@ const CanvasEditor: React.FC<CanvasEditorProps> = memo(function CanvasEditor({
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
 
-      const displayText = element.variableName || '{{VARIABLE}}'
-
-      // Check if text fits, if not, try to wrap or truncate
+      const displayText = (element.variableName || 'VARIABLE').replace(/[{}]/g, '')
       const textMetrics = ctx.measureText(displayText)
       const textWidth = textMetrics.width
+      const iconCenterX = Math.max(x + 10, x + width / 2 - textWidth / 2 - 10)
+      const drawVariableIcon = () => {
+        ctx.save()
+        ctx.strokeStyle = 'rgba(30, 64, 175, 0.9)'
+        ctx.fillStyle = 'rgba(30, 64, 175, 0.9)'
+        ctx.lineWidth = 1.5
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+
+        if (element.type === 'text-variable') {
+          ctx.font = `bold ${Math.max(12, fontSize)}px Arial`
+          ctx.fillText('T', iconCenterX, y + height / 2)
+        } else {
+          const iconX = iconCenterX - 7
+          const iconY = y + height / 2 - 6
+          ctx.strokeRect(iconX, iconY, 14, 12)
+          ctx.beginPath()
+          ctx.moveTo(iconX + 2, iconY + 10)
+          ctx.lineTo(iconX + 6, iconY + 6)
+          ctx.lineTo(iconX + 9, iconY + 9)
+          ctx.lineTo(iconX + 12, iconY + 4)
+          ctx.stroke()
+        }
+
+        ctx.restore()
+      }
+      drawVariableIcon()
+
+      // Check if text fits, if not, try to wrap or truncate
 
       if (textWidth > width - 10) {
         // 10px padding

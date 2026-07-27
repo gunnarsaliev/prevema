@@ -115,7 +115,7 @@ export default function DesignToolsPanel({
                   className="w-full justify-start text-xs"
                   onClick={() => onAddTextVariable(variable.id, variable.displayName)}
                 >
-                  {variable.displayName}
+                  {variable.displayName.replace(/[{}]/g, '')}
                 </Button>
               ))}
             </div>
@@ -140,7 +140,7 @@ export default function DesignToolsPanel({
                   className="w-full justify-start text-xs"
                   onClick={() => onAddImageVariable(variable.id, variable.displayName)}
                 >
-                  {variable.displayName}
+                  {variable.displayName.replace(/[{}]/g, '')}
                 </Button>
               ))}
             </div>
