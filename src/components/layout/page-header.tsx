@@ -1,6 +1,5 @@
 'use client'
 
-import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { InfoIcon } from 'lucide-react'
 
@@ -31,11 +30,7 @@ export function PageHeader({ title, description, tooltip, button }: PageHeaderPr
         {description && <p className="text-muted-foreground">{description}</p>}
       </div>
 
-      {button && (
-        <Button variant="link" className="underline">
-          {button}
-        </Button>
-      )}
+      {button}
     </div>
   )
 }

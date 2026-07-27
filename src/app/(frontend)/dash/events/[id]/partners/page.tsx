@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { headers as getHeaders } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { getPayload } from 'payload'
@@ -11,6 +12,7 @@ import type { Partner, PartnerType, Media, PartnerTier } from '@/payload-types'
 import type { QuickViewItem, BadgeColor } from '@/app/(frontend)/dash/components/QuickViewDrawer'
 import { Mail, User, Briefcase, Globe, Calendar } from 'lucide-react'
 import { PageHeader } from '@/components/layout/page-header'
+import { Button } from '@/components/ui/button'
 
 export const metadata: Metadata = {
   title: 'Partners',
@@ -54,7 +56,11 @@ function statusColor(status: Partner['status']): BadgeColor {
   }
 }
 
-function partnerToQuickViewItem(partner: Partner, typeName: string, eventId: string): QuickViewItem {
+function partnerToQuickViewItem(
+  partner: Partner,
+  typeName: string,
+  eventId: string,
+): QuickViewItem {
   const fields: NonNullable<QuickViewItem['fields']> = []
 
   fields.push({ icon: <User className="size-4" />, text: partner.contactPerson })
@@ -131,7 +137,9 @@ export default async function EventPartnersPage({ params }: { params: Promise<{ 
 
   function resolveTypeName(partner: Partner): string {
     const id = getPartnerTypeId(partner)
-    return id ? (typeById.get(id)?.name ?? getPartnerTypeName(partner)) : getPartnerTypeName(partner)
+    return id
+      ? (typeById.get(id)?.name ?? getPartnerTypeName(partner))
+      : getPartnerTypeName(partner)
   }
 
   const categories = Array.from(new Set(partners.map(resolveTypeName))).sort()
@@ -156,6 +164,11 @@ export default async function EventPartnersPage({ params }: { params: Promise<{ 
         title="Partners"
         description="Manage partners registered for this event."
         tooltip="Partners registered for this event"
+        button={
+          <Button variant="outline" asChild>
+            <Link href={`/dash/events/${eventId}/partner-types`}>Partner types</Link>
+          </Button>
+        }
       />
       <Partners9
         categories={categories}

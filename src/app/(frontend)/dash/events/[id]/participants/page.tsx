@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { headers as getHeaders } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { getPayload } from 'payload'
@@ -7,6 +8,7 @@ import { Mail, Phone, MapPin, Building2, Briefcase, Globe, Calendar } from 'luci
 import config from '@/payload.config'
 import { getCachedParticipantRoles, getCachedUserOrgIds } from '@/lib/cached-queries'
 import { PageHeader } from '@/components/layout/page-header'
+import { Button } from '@/components/ui/button'
 import { EventParticipantsTeam9Client } from './EventParticipantsTeam9Client'
 import { getTwDashParticipants } from '../../../participants/data'
 import { getTwDashEvent } from '../../data'
@@ -155,6 +157,11 @@ export default async function EventParticipantsPage({
         title="Participants"
         description="Manage participants registered for this event."
         tooltip="Participants registered for this event"
+        button={
+          <Button variant="outline" asChild>
+            <Link href={`/dash/events/${id}/participant-roles`}>Participant types</Link>
+          </Button>
+        }
       />
       <EventParticipantsTeam9Client
         title="Participants"
