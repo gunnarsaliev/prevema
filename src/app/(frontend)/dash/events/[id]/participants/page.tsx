@@ -7,7 +7,7 @@ import { Mail, Phone, MapPin, Building2, Briefcase, Globe, Calendar } from 'luci
 import config from '@/payload.config'
 import { getCachedParticipantRoles, getCachedUserOrgIds } from '@/lib/cached-queries'
 import { PageHeader } from '@/components/layout/page-header'
-import { ParticipantsTeam9Client } from '../../../participants/ParticipantsTeam9Client'
+import { EventParticipantsTeam9Client } from './EventParticipantsTeam9Client'
 import { getTwDashParticipants } from '../../../participants/data'
 import { getTwDashEvent } from '../../data'
 import type { Participant, ParticipantRole, Media } from '@/payload-types'
@@ -156,11 +156,13 @@ export default async function EventParticipantsPage({
         description="Manage participants registered for this event."
         tooltip="Participants registered for this event"
       />
-      <ParticipantsTeam9Client
+      <EventParticipantsTeam9Client
+        title="Participants"
+        description="Manage participants registered for this event."
         categories={categories}
         members={members}
         eventId={id}
-        publicFormUrlBase="/participant-register"
+        organizationId={organizationIds[0] != null ? String(organizationIds[0]) : null}
       />
     </>
   )
