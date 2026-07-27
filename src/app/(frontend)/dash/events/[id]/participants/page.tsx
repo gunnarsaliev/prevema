@@ -1,33 +1,104 @@
-import { Suspense } from 'react'
-import { notFound, redirect } from 'next/navigation'
 import { headers as getHeaders } from 'next/headers'
+import { notFound, redirect } from 'next/navigation'
 import { getPayload } from 'payload'
 import type { Metadata } from 'next'
+import { Mail, Phone, MapPin, Building2, Briefcase, Globe, Calendar } from 'lucide-react'
 
 import config from '@/payload.config'
-import { getCachedUserOrgIds } from '@/lib/cached-queries'
-import { Button } from '@/components/catalyst/button'
-import { Heading } from '@/components/catalyst/heading'
-
-import { DashBreadcrumb } from '@/components/dash-breadcrumb'
-import { getTwDashEvent } from '../../data'
+import { getCachedParticipantRoles, getCachedUserOrgIds } from '@/lib/cached-queries'
+import { PageHeader } from '@/components/layout/page-header'
+import { ParticipantsTeam9Client } from '../../../participants/ParticipantsTeam9Client'
 import { getTwDashParticipants } from '../../../participants/data'
-import ParticipantsGrid from './participants-grid'
-import { ParticipantsListSkeleton } from '../../../participants/ParticipantsListSkeleton'
+import { getTwDashEvent } from '../../data'
+import type { Participant, ParticipantRole, Media } from '@/payload-types'
+import type { QuickViewItem, BadgeColor } from '@/app/(frontend)/dash/components/QuickViewDrawer'
 
 export const metadata: Metadata = { title: 'Participants' }
 
-async function ParticipantsData({
-  userId,
-  organizationIds,
-  eventId,
-}: {
-  userId: number
-  organizationIds: number[]
-  eventId: string
-}) {
-  const participants = await getTwDashParticipants(userId, organizationIds, eventId)
-  return <ParticipantsGrid participants={participants} eventId={eventId} />
+const FALLBACK_AVATAR = 'https://deifkwefumgah.cloudfront.net/shadcnblocks/block/avatar-1.webp'
+
+function getRoleId(participant: Participant): number | null {
+  const role = participant.participantRole
+  return typeof role === 'object' && role !== null ? (role as ParticipantRole).id : Number(role)
+}
+
+function getImageUrl(participant: Participant): string {
+  const image = participant.imageUrl
+  if (typeof image === 'object' && image !== null && 'url' in image) {
+    return (image as Media).url ?? FALLBACK_AVATAR
+  }
+  return FALLBACK_AVATAR
+}
+
+function statusColor(status: Participant['status']): BadgeColor {
+  switch (status) {
+    case 'approved':
+      return 'green'
+    case 'need-info':
+      return 'amber'
+    case 'cancelled':
+      return 'red'
+    default:
+      return 'zinc'
+  }
+}
+
+function participantToQuickViewItem(
+  participant: Participant,
+  roleName: string,
+  eventId: string,
+): QuickViewItem {
+  const fields: NonNullable<QuickViewItem['fields']> = [
+    { icon: <Mail className="size-4" />, text: participant.email },
+  ]
+  if (participant.phoneNumber)
+    fields.push({ icon: <Phone className="size-4" />, text: participant.phoneNumber })
+  if (participant.country)
+    fields.push({ icon: <MapPin className="size-4" />, text: participant.country })
+  if (participant.companyName)
+    fields.push({ icon: <Building2 className="size-4" />, text: participant.companyName })
+  if (participant.companyPosition)
+    fields.push({ icon: <Briefcase className="size-4" />, text: participant.companyPosition })
+  if (participant.companyWebsite)
+    fields.push({ icon: <Globe className="size-4" />, text: participant.companyWebsite })
+  if (participant.registrationDate)
+    fields.push({
+      icon: <Calendar className="size-4" />,
+      text: new Date(participant.registrationDate).toLocaleDateString(),
+    })
+
+  const sections: NonNullable<QuickViewItem['sections']> = []
+  if (participant.biography) sections.push({ title: 'Biography', content: participant.biography })
+  if (participant.presentationTopic)
+    sections.push({ title: 'Presentation', content: participant.presentationTopic })
+  if (participant.presentationSummary)
+    sections.push({ title: 'Presentation Summary', content: participant.presentationSummary })
+  if (participant.technicalRequirements)
+    sections.push({ title: 'Technical Requirements', content: participant.technicalRequirements })
+  if (participant.internalNotes)
+    sections.push({ title: 'Internal Notes', content: participant.internalNotes })
+
+  const badges: NonNullable<QuickViewItem['badges']> = []
+  if (participant.status) {
+    badges.push({
+      label: participant.status
+        .replace('-', ' ')
+        .replace(/\b\w/g, (character) => character.toUpperCase()),
+      color: statusColor(participant.status),
+    })
+  }
+
+  return {
+    id: participant.id,
+    title: participant.name,
+    subtitle: roleName,
+    imageUrl: getImageUrl(participant),
+    badges,
+    fields,
+    sections,
+    detailHref: `/dash/events/${eventId}/participants/${participant.id}`,
+    editHref: `/dash/participants/${participant.id}/edit`,
+  }
 }
 
 export default async function EventParticipantsPage({
@@ -47,28 +118,50 @@ export default async function EventParticipantsPage({
   const organizationIds = await getCachedUserOrgIds(userId)
   if (organizationIds.length === 0) notFound()
 
-  const rawEvent = await getTwDashEvent(id, userId)
-  if (!rawEvent) notFound()
-  const eventName = rawEvent.name
+  const event = await getTwDashEvent(id, userId)
+  if (!event) notFound()
+
+  const [participants, participantRoles] = await Promise.all([
+    getTwDashParticipants(userId, organizationIds, id),
+    getCachedParticipantRoles(organizationIds, id),
+  ])
+  const roleById = new Map(participantRoles.map((role) => [role.id, role as ParticipantRole]))
+
+  function resolveRoleName(participant: Participant): string {
+    const roleId = getRoleId(participant)
+    const role = participant.participantRole
+    const fallbackName =
+      typeof role === 'object' && role !== null ? (role as ParticipantRole).name : String(role)
+    return roleId ? (roleById.get(roleId)?.name ?? fallbackName) : fallbackName
+  }
+
+  const categories = Array.from(new Set(participants.map(resolveRoleName))).sort()
+  const members = participants.map((participant) => {
+    const roleName = resolveRoleName(participant)
+    return {
+      name: participant.name,
+      image: getImageUrl(participant),
+      role: roleName,
+      detailHref: `/dash/events/${id}/participants/${participant.id}`,
+      detailItem: participantToQuickViewItem(participant, roleName, id),
+      categories: roleName,
+      roleId: getRoleId(participant),
+    }
+  })
 
   return (
     <>
-      <DashBreadcrumb
-        items={[
-          { label: 'Events', href: '/dash/events' },
-          { label: eventName, href: `/dash/events/${id}` },
-          { label: 'Participants' },
-        ]}
+      <PageHeader
+        title="Participants"
+        description="Manage participants registered for this event."
+        tooltip="Participants registered for this event"
       />
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-sm:w-full sm:flex-1">
-          <Heading>Participants</Heading>
-        </div>
-        <Button href={`/dash/participants/create?eventId=${id}`}>Create participant</Button>
-      </div>
-      <Suspense fallback={<ParticipantsListSkeleton />}>
-        <ParticipantsData userId={userId} organizationIds={organizationIds} eventId={id} />
-      </Suspense>
+      <ParticipantsTeam9Client
+        categories={categories}
+        members={members}
+        eventId={id}
+        publicFormUrlBase="/participant-register"
+      />
     </>
   )
 }

@@ -15,12 +15,26 @@ interface RoleOption {
   name: string
 }
 
+interface ParticipantMember {
+  name: string
+  image: string
+  role: string
+  detailHref?: string
+  detailItem?: import('@/app/(frontend)/dash/components/QuickViewDrawer').QuickViewItem
+  categories: string
+  roleId?: number | null
+}
+
 interface ParticipantsTeam9ClientProps {
   eventId?: string
   toolbar?: React.ReactNode
   cardSlot?: React.ReactNode
-  events: EventOption[]
-  participantRoles: RoleOption[]
+  events?: EventOption[]
+  participantRoles?: RoleOption[]
+  categories?: string[]
+  members?: ParticipantMember[]
+  publicFormUrlBase?: string
+  hideCategories?: boolean
 }
 
 /**
@@ -32,17 +46,22 @@ export function ParticipantsTeam9Client({
   eventId,
   toolbar,
   cardSlot,
-  events,
-  participantRoles,
+  events = [],
+  participantRoles = [],
+  categories,
+  members,
+  publicFormUrlBase,
+  hideCategories,
 }: ParticipantsTeam9ClientProps) {
   return (
     <Team9
-      categories={[]}
-      members={[]}
+      categories={categories ?? []}
+      members={members ?? []}
       eventId={eventId}
       itemLabel="participant"
-      hideCategories
+      hideCategories={hideCategories}
       toolbar={toolbar}
+      publicFormUrlBase={publicFormUrlBase}
       cardSlot={cardSlot}
       renderCreateCategoryDrawer={(ctx) => (
         <CreateParticipantRoleDrawer
