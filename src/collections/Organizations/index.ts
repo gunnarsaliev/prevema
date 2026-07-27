@@ -381,7 +381,7 @@ export const Organizations: CollectionConfig = {
         {
           name: 'isActive',
           type: 'checkbox',
-          defaultValue: true,
+          defaultValue: false,
           admin: {
             description: 'Enable custom email configuration for this organization',
           },
