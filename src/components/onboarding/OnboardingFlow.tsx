@@ -185,8 +185,6 @@ export const OnboardingFlow = () => {
               {...props}
               organizationId={organizationId}
               eventId={eventId}
-              participantRoleIds={onboardingState.participantRoleIds}
-              partnerTypeIds={onboardingState.partnerTypeIds}
               onPreferenceSelected={(preference) => {
                 updateOnboardingState({
                   socialPostOption: preference,

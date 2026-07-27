@@ -18,8 +18,6 @@ interface StepSocialPostProps {
   onValidationChange: (stepIndex: number, isValid: boolean) => void
   organizationId: number
   eventId?: number
-  participantRoleIds: number[]
-  partnerTypeIds: number[]
   onPreferenceSelected?: (preference: 'own' | 'create') => void
   onNext?: () => void
   onComplete?: () => void
@@ -41,8 +39,6 @@ export const StepSocialPost = ({
   onValidationChange,
   organizationId,
   eventId,
-  participantRoleIds,
-  partnerTypeIds,
   onPreferenceSelected,
   onComplete,
 }: StepSocialPostProps) => {
@@ -53,14 +49,14 @@ export const StepSocialPost = ({
 
   const uploadedCount = useMemo(() => rows.filter((r) => r.file != null).length, [rows])
 
-  // Load participant role + partner type names for the IDs created in the previous step.
+  // Load all participant roles and partner types for this event.
   useEffect(() => {
     let cancelled = false
 
     const load = async () => {
       setIsLoadingRows(true)
 
-      if (!eventId || (participantRoleIds.length === 0 && partnerTypeIds.length === 0)) {
+      if (!eventId) {
         if (!cancelled) {
           setRows([])
           setIsLoadingRows(false)
@@ -69,37 +65,33 @@ export const StepSocialPost = ({
       }
 
       const [rolesRes, typesRes] = await Promise.all([
-        participantRoleIds.length > 0
-          ? getParticipantRolesAction(organizationId, eventId)
-          : Promise.resolve({ success: true as const, data: [] as { id: number; name: string }[] }),
-        partnerTypeIds.length > 0
-          ? getPartnerTypesAction(organizationId, eventId)
-          : Promise.resolve({ success: true as const, data: [] as { id: number; name: string }[] }),
+        getParticipantRolesAction(organizationId, eventId),
+        getPartnerTypesAction(organizationId, eventId),
       ])
 
       if (cancelled) return
 
-      const roleRows: UploadRow[] = (rolesRes.success && rolesRes.data ? rolesRes.data : [])
-        .filter((r) => participantRoleIds.includes(r.id))
-        .map((r) => ({
+      const roleRows: UploadRow[] = (rolesRes.success && rolesRes.data ? rolesRes.data : []).map(
+        (r) => ({
           key: `pr-${r.id}`,
           kind: 'participantRole',
           id: r.id,
           name: r.name,
           file: null,
           previewUrl: null,
-        }))
+        }),
+      )
 
-      const typeRows: UploadRow[] = (typesRes.success && typesRes.data ? typesRes.data : [])
-        .filter((t) => partnerTypeIds.includes(t.id))
-        .map((t) => ({
+      const typeRows: UploadRow[] = (typesRes.success && typesRes.data ? typesRes.data : []).map(
+        (t) => ({
           key: `pt-${t.id}`,
           kind: 'partnerType',
           id: t.id,
           name: t.name,
           file: null,
           previewUrl: null,
-        }))
+        }),
+      )
 
       setRows([...roleRows, ...typeRows])
       setIsLoadingRows(false)
@@ -109,7 +101,7 @@ export const StepSocialPost = ({
     return () => {
       cancelled = true
     }
-  }, [organizationId, eventId, participantRoleIds, partnerTypeIds])
+  }, [organizationId, eventId])
 
   // Skipping is allowed — step is always valid.
   useEffect(() => {
@@ -227,8 +219,8 @@ export const StepSocialPost = ({
         ) : rows.length === 0 ? (
           <div className="rounded-md border border-dashed border-border p-6 text-center">
             <p className="text-sm text-muted-foreground">
-              No participant roles or partner types were created in the previous step. You can add
-              designs later from the dashboard.
+              No participant roles or partner types were found for this event. You can add designs
+              later from the dashboard.
             </p>
           </div>
         ) : (
