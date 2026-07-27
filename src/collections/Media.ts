@@ -112,7 +112,6 @@ export const Media: CollectionConfig = {
     // These are not supported on Workers yet due to lack of sharp
     crop: false,
     focalPoint: false,
-    // Restrict to image files only
-    mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'],
+    mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
   },
 }

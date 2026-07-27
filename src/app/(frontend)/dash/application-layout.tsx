@@ -41,7 +41,6 @@ import {
   BuildingOfficeIcon,
   AdjustmentsHorizontalIcon,
   FolderIcon,
-  BookOpenIcon,
 } from '@heroicons/react/20/solid'
 import { usePathname } from 'next/navigation'
 import { useAuth } from '@/providers/Auth'
@@ -183,10 +182,6 @@ export function ApplicationLayout({
               <SidebarItem href="/dash/assets" current={pathname.startsWith('/dash/assets')}>
                 <FolderIcon />
                 <SidebarLabel>Assets</SidebarLabel>
-              </SidebarItem>
-              <SidebarItem href="/dash/library" current={pathname.startsWith('/dash/library')}>
-                <BookOpenIcon />
-                <SidebarLabel>Library</SidebarLabel>
               </SidebarItem>
             </SidebarSection>
 
