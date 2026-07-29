@@ -28,9 +28,9 @@ async function EventsData({
   const rawEvents = await getTwDashEvents(userId, organizationIds)
   const events = rawEvents.map(mapEventToCatalyst)
 
-  // Fetch participant & partner avatars for each event
+  // Fetch participant & partner avatars + roles/types for each event
   const eventIds = rawEvents.map((e) => e.id)
-  const [participantsDocs, partnersDocs] = await Promise.all([
+  const [participantsDocs, partnersDocs, rolesDocs, typesDocs] = await Promise.all([
     payload.find({
       collection: 'participants',
       where: { event: { in: eventIds } },
@@ -44,6 +44,20 @@ async function EventsData({
       depth: 1,
       limit: 500,
       select: { event: true, companyLogo: true, companyLogoUrl: true, companyName: true },
+    }),
+    payload.find({
+      collection: 'participant-roles',
+      where: { event: { in: eventIds } },
+      depth: 0,
+      limit: 500,
+      select: { event: true },
+    }),
+    payload.find({
+      collection: 'partner-types',
+      where: { event: { in: eventIds } },
+      depth: 0,
+      limit: 500,
+      select: { event: true },
     }),
   ])
 
@@ -76,6 +90,23 @@ async function EventsData({
     else partnersByEvent.get(eid)!.push({ src: '', alt: p.companyName ?? '' })
   }
 
+  // Build maps: eventId -> count for roles and types
+  const rolesByEvent = new Map<string, number>()
+  for (const r of rolesDocs.docs) {
+    const eid = String(
+      typeof r.event === 'object' && r.event !== null ? (r.event as any).id : r.event,
+    )
+    rolesByEvent.set(eid, (rolesByEvent.get(eid) ?? 0) + 1)
+  }
+
+  const typesByEvent = new Map<string, number>()
+  for (const t of typesDocs.docs) {
+    const eid = String(
+      typeof t.event === 'object' && t.event !== null ? (t.event as any).id : t.event,
+    )
+    typesByEvent.set(eid, (typesByEvent.get(eid) ?? 0) + 1)
+  }
+
   // Enrich events with people data
   for (const event of events) {
     const pList = participantsByEvent.get(event.id)
@@ -92,6 +123,8 @@ async function EventsData({
         total: ptList.length,
       }
     }
+    event.participantRolesCount = rolesByEvent.get(event.id) ?? 0
+    event.partnerTypesCount = typesByEvent.get(event.id) ?? 0
   }
 
   return <EventsGrid events={events} organizations={organizations} />

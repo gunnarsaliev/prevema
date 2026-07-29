@@ -99,6 +99,7 @@ function AvatarGroupRow({ group }: { group: QuickViewAvatarGroup }) {
   const visible = group.avatars.slice(0, MAX_VISIBLE)
   const remaining = (group.total ?? group.avatars.length) - visible.length
   const isEmpty = group.avatars.length === 0 && (group.total ?? 0) === 0
+  const isCountOnly = group.avatars.length === 0 && (group.total ?? 0) > 0
 
   return (
     <div className="space-y-1.5">
@@ -111,6 +112,18 @@ function AvatarGroupRow({ group }: { group: QuickViewAvatarGroup }) {
             Add your first {group.label.toLowerCase().replace(/s$/, '')}
           </a>
         )
+      ) : isCountOnly ? (
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-zinc-700 dark:text-zinc-300">{group.total}</span>
+          {group.viewMoreHref && (
+            <a
+              href={group.viewMoreHref}
+              className="text-xs font-medium text-primary hover:underline"
+            >
+              View all
+            </a>
+          )}
+        </div>
       ) : (
         <div className="flex items-center gap-2">
           <div className="flex -space-x-2">

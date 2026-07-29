@@ -109,6 +109,8 @@ export interface CatalystEvent {
   theme?: string
   participants?: CatalystEventPeople
   partners?: CatalystEventPeople
+  participantRolesCount?: number
+  partnerTypesCount?: number
 }
 
 export function mapEventToCatalyst(event: Event): CatalystEvent {

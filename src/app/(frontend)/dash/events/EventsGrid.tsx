@@ -101,6 +101,24 @@ function eventToItem(event: CatalystEvent): QuickViewItem {
           : undefined,
       emptyHref: `/dash/events/${event.id}/partners`,
     },
+    {
+      label: 'Participant Roles',
+      avatars: [],
+      total: event.participantRolesCount ?? 0,
+      viewMoreHref:
+        (event.participantRolesCount ?? 0) > 0
+          ? `/dash/events/${event.id}/participant-roles`
+          : undefined,
+      emptyHref: `/dash/events/${event.id}/participant-roles`,
+    },
+    {
+      label: 'Partner Types',
+      avatars: [],
+      total: event.partnerTypesCount ?? 0,
+      viewMoreHref:
+        (event.partnerTypesCount ?? 0) > 0 ? `/dash/events/${event.id}/partner-types` : undefined,
+      emptyHref: `/dash/events/${event.id}/partner-types`,
+    },
   ]
 
   return {
