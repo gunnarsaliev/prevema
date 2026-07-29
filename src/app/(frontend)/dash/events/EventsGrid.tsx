@@ -12,7 +12,7 @@ import {
   GlobeAltIcon,
   BuildingOffice2Icon,
 } from '@heroicons/react/16/solid'
-import type { QuickViewItem, BadgeColor } from '../components/QuickViewDrawer'
+import type { QuickViewItem, QuickViewAvatarGroup, BadgeColor } from '../components/QuickViewDrawer'
 import type { CatalystEvent } from './data'
 import { EventCard } from './EventCard'
 import { deleteEvent } from './create/actions'
@@ -80,6 +80,29 @@ function eventToItem(event: CatalystEvent): QuickViewItem {
     })
   }
 
+  const avatarGroups: QuickViewAvatarGroup[] = [
+    {
+      label: 'Participants',
+      avatars: event.participants?.avatars ?? [],
+      total: event.participants?.total ?? 0,
+      viewMoreHref:
+        event.participants && event.participants.total > 0
+          ? `/dash/events/${event.id}/participants`
+          : undefined,
+      emptyHref: `/dash/events/${event.id}/participants`,
+    },
+    {
+      label: 'Partners',
+      avatars: event.partners?.avatars ?? [],
+      total: event.partners?.total ?? 0,
+      viewMoreHref:
+        event.partners && event.partners.total > 0
+          ? `/dash/events/${event.id}/partners`
+          : undefined,
+      emptyHref: `/dash/events/${event.id}/partners`,
+    },
+  ]
+
   return {
     id: event.id,
     title: event.name,
@@ -90,6 +113,7 @@ function eventToItem(event: CatalystEvent): QuickViewItem {
     badges,
     fields,
     sections,
+    avatarGroups,
     detailHref: event.url,
     editHref: `/dash/events/${event.id}/edit`,
   }

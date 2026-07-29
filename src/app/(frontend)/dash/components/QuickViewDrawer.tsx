@@ -47,6 +47,15 @@ export interface QuickViewSection {
   content: string
 }
 
+export interface QuickViewAvatarGroup {
+  label: string
+  avatars: Array<{ src: string; alt?: string }>
+  total?: number
+  viewMoreHref?: string
+  /** Shown when there are no avatars — links to a page to create the first item */
+  emptyHref?: string
+}
+
 export interface QuickViewItem {
   id: string | number
   title: string
@@ -60,6 +69,7 @@ export interface QuickViewItem {
   badges?: Array<{ label: string; color: BadgeColor; icon?: React.ReactNode }>
   fields?: QuickViewField[]
   sections?: QuickViewSection[]
+  avatarGroups?: QuickViewAvatarGroup[]
   detailHref: string
   editHref?: string
 }
@@ -80,6 +90,54 @@ function Section({ title, children }: { title: string; children: React.ReactNode
         {title}
       </p>
       <div className="text-sm/6 text-zinc-700 dark:text-zinc-300">{children}</div>
+    </div>
+  )
+}
+
+function AvatarGroupRow({ group }: { group: QuickViewAvatarGroup }) {
+  const MAX_VISIBLE = 5
+  const visible = group.avatars.slice(0, MAX_VISIBLE)
+  const remaining = (group.total ?? group.avatars.length) - visible.length
+  const isEmpty = group.avatars.length === 0 && (group.total ?? 0) === 0
+
+  return (
+    <div className="space-y-1.5">
+      <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+        {group.label}
+      </p>
+      {isEmpty ? (
+        group.emptyHref && (
+          <a href={group.emptyHref} className="text-xs font-medium text-primary hover:underline">
+            Add your first {group.label.toLowerCase().replace(/s$/, '')}
+          </a>
+        )
+      ) : (
+        <div className="flex items-center gap-2">
+          <div className="flex -space-x-2">
+            {visible.map((avatar, i) => (
+              <img
+                key={i}
+                src={avatar.src}
+                alt={avatar.alt ?? ''}
+                className="size-7 aspect-square rounded-full border-2 border-white object-cover dark:border-zinc-900"
+              />
+            ))}
+            {remaining > 0 && (
+              <span className="flex size-7 items-center justify-center rounded-full border-2 border-white bg-zinc-100 text-[10px] font-medium text-zinc-600 dark:border-zinc-900 dark:bg-zinc-800 dark:text-zinc-400">
+                +{remaining}
+              </span>
+            )}
+          </div>
+          {group.viewMoreHref && (
+            <a
+              href={group.viewMoreHref}
+              className="text-xs font-medium text-primary hover:underline"
+            >
+              View all
+            </a>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -121,8 +179,8 @@ export function QuickViewDrawer({ item, onClose, onDelete }: QuickViewDrawerProp
                     transition={panelSpring}
                     className="flex h-full flex-col overflow-y-auto bg-white shadow-xl dark:bg-zinc-900"
                   >
-                    {displayItem && (
-                      displayItem.layout === 'image-first' ? (
+                    {displayItem &&
+                      (displayItem.layout === 'image-first' ? (
                         <>
                           {/* Image */}
                           <div className="relative h-48 w-full shrink-0 overflow-hidden border-b border-zinc-100 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/50">
@@ -237,6 +295,17 @@ export function QuickViewDrawer({ item, onClose, onDelete }: QuickViewDrawerProp
                                 </div>
                               </>
                             )}
+
+                            {displayItem.avatarGroups && displayItem.avatarGroups.length > 0 && (
+                              <>
+                                <hr className="border-zinc-100 dark:border-zinc-800" />
+                                <div className="space-y-4">
+                                  {displayItem.avatarGroups.map((group, i) => (
+                                    <AvatarGroupRow key={i} group={group} />
+                                  ))}
+                                </div>
+                              </>
+                            )}
                           </div>
                         </>
                       ) : (
@@ -327,6 +396,17 @@ export function QuickViewDrawer({ item, onClose, onDelete }: QuickViewDrawerProp
                               </>
                             )}
 
+                            {displayItem.avatarGroups && displayItem.avatarGroups.length > 0 && (
+                              <>
+                                <hr className="border-zinc-100 dark:border-zinc-800" />
+                                <div className="space-y-4">
+                                  {displayItem.avatarGroups.map((group, i) => (
+                                    <AvatarGroupRow key={i} group={group} />
+                                  ))}
+                                </div>
+                              </>
+                            )}
+
                             <div className="mt-auto flex flex-col gap-2 pt-2">
                               {displayItem.editHref && (
                                 <Button href={displayItem.editHref} className="w-full">
@@ -349,8 +429,7 @@ export function QuickViewDrawer({ item, onClose, onDelete }: QuickViewDrawerProp
                             </div>
                           </div>
                         </>
-                      )
-                    )}
+                      ))}
                   </motion.div>
                 </Headless.DialogPanel>
               </div>

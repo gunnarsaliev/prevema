@@ -86,6 +86,11 @@ export const getTwDashEvent = cache(async (eventId: string, userId: number) => {
  * Fields without a Payload counterpart (`time`, `ticketsSold`, `ticketsAvailable`)
  * are intentionally omitted.
  */
+export interface CatalystEventPeople {
+  avatars: Array<{ src: string; alt?: string }>
+  total: number
+}
+
 export interface CatalystEvent {
   id: string
   url: string
@@ -102,6 +107,8 @@ export interface CatalystEvent {
   what?: string
   who?: string
   theme?: string
+  participants?: CatalystEventPeople
+  partners?: CatalystEventPeople
 }
 
 export function mapEventToCatalyst(event: Event): CatalystEvent {

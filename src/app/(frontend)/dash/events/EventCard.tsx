@@ -3,28 +3,14 @@
 import { useState } from 'react'
 import { MoreHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/catalyst/badge'
 import { QuickViewDrawer } from '../components/QuickViewDrawer'
-import type { QuickViewItem, BadgeColor } from '../components/QuickViewDrawer'
+import type { QuickViewItem } from '../components/QuickViewDrawer'
 import type { CatalystEvent } from './data'
 
 interface EventCardProps {
   event: CatalystEvent
   detailItem: QuickViewItem
   onDelete: (event: CatalystEvent) => void
-}
-
-function statusColor(status: CatalystEvent['status']): BadgeColor {
-  switch (status) {
-    case 'open':
-      return 'green'
-    case 'planning':
-      return 'amber'
-    case 'archived':
-      return 'zinc'
-    default:
-      return 'red'
-  }
 }
 
 export function EventCard({ event, detailItem, onDelete }: EventCardProps) {
@@ -43,15 +29,17 @@ export function EventCard({ event, detailItem, onDelete }: EventCardProps) {
           <MoreHorizontal className="size-4" />
         </Button>
         {event.imgUrl ? (
-          <img
-            src={event.imgUrl}
-            alt={event.name}
-            className="aspect-video w-full object-cover"
-          />
+          <button type="button" onClick={() => setOpen(true)} className="cursor-pointer">
+            <img src={event.imgUrl} alt={event.name} className="aspect-video w-full object-cover" />
+          </button>
         ) : (
-          <div className="flex aspect-video w-full items-center justify-center bg-muted text-3xl font-medium text-muted-foreground">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="flex aspect-video w-full items-center justify-center bg-muted text-3xl font-medium text-muted-foreground cursor-pointer"
+          >
             {event.name.charAt(0).toUpperCase()}
-          </div>
+          </button>
         )}
         <div className="flex flex-col gap-1 p-6 text-center">
           <button
@@ -65,9 +53,6 @@ export function EventCard({ event, detailItem, onDelete }: EventCardProps) {
             {event.date}
             {event.location && ` · ${event.location}`}
           </p>
-          <Badge color={statusColor(event.status)} className="mx-auto mt-1">
-            {event.status.charAt(0).toUpperCase() + event.status.slice(1)}
-          </Badge>
         </div>
       </div>
       <QuickViewDrawer

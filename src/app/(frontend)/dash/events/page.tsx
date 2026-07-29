@@ -5,6 +5,7 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { getCachedUserOrgIds } from '@/lib/cached-queries'
 import { getTwDashEvents, mapEventToCatalyst } from './data'
+import type { Media } from '@/payload-types'
 import { EventsGrid } from './EventsGrid'
 import { EventCardsSkeleton } from './EventCardsSkeleton'
 import type { Metadata } from 'next'
@@ -23,8 +24,76 @@ async function EventsData({
   organizationIds: number[]
   organizations: { id: number; name: string }[]
 }) {
+  const payload = await getPayload({ config: await config })
   const rawEvents = await getTwDashEvents(userId, organizationIds)
   const events = rawEvents.map(mapEventToCatalyst)
+
+  // Fetch participant & partner avatars for each event
+  const eventIds = rawEvents.map((e) => e.id)
+  const [participantsDocs, partnersDocs] = await Promise.all([
+    payload.find({
+      collection: 'participants',
+      where: { event: { in: eventIds } },
+      depth: 1,
+      limit: 500,
+      select: { event: true, imageUrl: true, name: true },
+    }),
+    payload.find({
+      collection: 'partners',
+      where: { event: { in: eventIds } },
+      depth: 1,
+      limit: 500,
+      select: { event: true, companyLogo: true, companyLogoUrl: true, companyName: true },
+    }),
+  ])
+
+  // Build maps: eventId -> CatalystEventPeople
+  const participantsByEvent = new Map<string, { src: string; alt: string }[]>()
+  for (const p of participantsDocs.docs) {
+    const eid = String(
+      typeof p.event === 'object' && p.event !== null ? (p.event as any).id : p.event,
+    )
+    const img =
+      p.imageUrl && typeof p.imageUrl === 'object' ? ((p.imageUrl as Media).url ?? null) : null
+    if (!participantsByEvent.has(eid)) participantsByEvent.set(eid, [])
+    if (img) participantsByEvent.get(eid)!.push({ src: img, alt: p.name ?? '' })
+    else participantsByEvent.get(eid)!.push({ src: '', alt: p.name ?? '' })
+  }
+
+  const partnersByEvent = new Map<string, { src: string; alt: string }[]>()
+  for (const p of partnersDocs.docs) {
+    const eid = String(
+      typeof p.event === 'object' && p.event !== null ? (p.event as any).id : p.event,
+    )
+    const img =
+      (p.companyLogo && typeof p.companyLogo === 'object'
+        ? ((p.companyLogo as Media).url ?? null)
+        : null) ??
+      p.companyLogoUrl ??
+      null
+    if (!partnersByEvent.has(eid)) partnersByEvent.set(eid, [])
+    if (img) partnersByEvent.get(eid)!.push({ src: img, alt: p.companyName ?? '' })
+    else partnersByEvent.get(eid)!.push({ src: '', alt: p.companyName ?? '' })
+  }
+
+  // Enrich events with people data
+  for (const event of events) {
+    const pList = participantsByEvent.get(event.id)
+    if (pList && pList.length > 0) {
+      event.participants = {
+        avatars: pList.filter((a) => a.src).slice(0, 5),
+        total: pList.length,
+      }
+    }
+    const ptList = partnersByEvent.get(event.id)
+    if (ptList && ptList.length > 0) {
+      event.partners = {
+        avatars: ptList.filter((a) => a.src).slice(0, 5),
+        total: ptList.length,
+      }
+    }
+  }
+
   return <EventsGrid events={events} organizations={organizations} />
 }
 
@@ -54,7 +123,11 @@ export default async function Events() {
       tooltip="All events across your organization"
     >
       <Suspense fallback={<EventCardsSkeleton />}>
-        <EventsData userId={userId} organizationIds={organizationIds} organizations={organizations} />
+        <EventsData
+          userId={userId}
+          organizationIds={organizationIds}
+          organizations={organizations}
+        />
       </Suspense>
     </EventsPageShell>
   )

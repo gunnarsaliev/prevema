@@ -159,103 +159,139 @@ export async function EventDetail({
           )}
           <DescriptionTerm>Participants</DescriptionTerm>
           <DescriptionDetails>
-            <div className="flex flex-wrap items-center gap-3">
-              <AvatarGroup spacing="tight">
-                {participants.slice(0, MAX_AVATARS).map((p) => {
-                  const imgUrl =
-                    p.imageUrl && typeof p.imageUrl === 'object' && 'url' in p.imageUrl
-                      ? ((p.imageUrl as Media).url ?? undefined)
-                      : undefined
-                  const initials = p.name
-                    .split(' ')
-                    .map((w) => w[0])
-                    .join('')
-                    .slice(0, 2)
-                    .toUpperCase()
-                  return (
-                    <Avatar key={p.id} className="size-8 ring-2 ring-background">
-                      <AvatarImage src={imgUrl} alt={p.name} className="object-cover" />
-                      <AvatarFallback className="text-xs">{initials}</AvatarFallback>
-                    </Avatar>
-                  )
-                })}
-                {participants.length > MAX_AVATARS && (
-                  <AvatarMore count={participants.length - MAX_AVATARS} size={32} />
-                )}
-              </AvatarGroup>
+            {participants.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <AvatarGroup spacing="tight">
+                  {participants.slice(0, MAX_AVATARS).map((p) => {
+                    const imgUrl =
+                      p.imageUrl && typeof p.imageUrl === 'object' && 'url' in p.imageUrl
+                        ? ((p.imageUrl as Media).url ?? undefined)
+                        : undefined
+                    const initials = p.name
+                      .split(' ')
+                      .map((w) => w[0])
+                      .join('')
+                      .slice(0, 2)
+                      .toUpperCase()
+                    return (
+                      <Avatar key={p.id} className="size-8 ring-2 ring-background">
+                        <AvatarImage src={imgUrl} alt={p.name} className="object-cover" />
+                        <AvatarFallback className="text-xs">{initials}</AvatarFallback>
+                      </Avatar>
+                    )
+                  })}
+                  {participants.length > MAX_AVATARS && (
+                    <AvatarMore count={participants.length - MAX_AVATARS} size={32} />
+                  )}
+                </AvatarGroup>
+                <a
+                  href={`/dash/events/${eventId}/participants`}
+                  className="text-sm text-zinc-500 hover:text-zinc-900 hover:underline underline-offset-4 dark:hover:text-white"
+                >
+                  View all
+                </a>
+              </div>
+            ) : (
               <a
                 href={`/dash/events/${eventId}/participants`}
-                className="text-sm text-zinc-500 hover:text-zinc-900 hover:underline underline-offset-4 dark:hover:text-white"
+                className="text-sm font-medium text-primary hover:underline"
               >
-                View all
+                Add your first participant
               </a>
-            </div>
+            )}
           </DescriptionDetails>
           <DescriptionTerm>Partners</DescriptionTerm>
           <DescriptionDetails>
-            <div className="flex flex-wrap items-center gap-3">
-              <AvatarGroup spacing="tight">
-                {partners.slice(0, MAX_AVATARS).map((p) => {
-                  const logoUrl =
-                    p.companyLogo && typeof p.companyLogo === 'object' && 'url' in p.companyLogo
-                      ? ((p.companyLogo as Media).url ?? undefined)
-                      : (p.companyLogoUrl ?? undefined)
-                  const initials = p.companyName
-                    .split(' ')
-                    .map((w) => w[0])
-                    .join('')
-                    .slice(0, 2)
-                    .toUpperCase()
-                  return (
-                    <Avatar key={p.id} className="size-8 ring-2 ring-background">
-                      <AvatarImage
-                        src={logoUrl}
-                        alt={p.companyName}
-                        className="object-contain p-1"
-                      />
-                      <AvatarFallback className="text-xs">{initials}</AvatarFallback>
-                    </Avatar>
-                  )
-                })}
-                {partners.length > MAX_AVATARS && (
-                  <AvatarMore count={partners.length - MAX_AVATARS} size={32} />
-                )}
-              </AvatarGroup>
+            {partners.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <AvatarGroup spacing="tight">
+                  {partners.slice(0, MAX_AVATARS).map((p) => {
+                    const logoUrl =
+                      p.companyLogo && typeof p.companyLogo === 'object' && 'url' in p.companyLogo
+                        ? ((p.companyLogo as Media).url ?? undefined)
+                        : (p.companyLogoUrl ?? undefined)
+                    const initials = p.companyName
+                      .split(' ')
+                      .map((w) => w[0])
+                      .join('')
+                      .slice(0, 2)
+                      .toUpperCase()
+                    return (
+                      <Avatar key={p.id} className="size-8 ring-2 ring-background">
+                        <AvatarImage
+                          src={logoUrl}
+                          alt={p.companyName}
+                          className="object-contain p-1"
+                        />
+                        <AvatarFallback className="text-xs">{initials}</AvatarFallback>
+                      </Avatar>
+                    )
+                  })}
+                  {partners.length > MAX_AVATARS && (
+                    <AvatarMore count={partners.length - MAX_AVATARS} size={32} />
+                  )}
+                </AvatarGroup>
+                <a
+                  href={`/dash/events/${eventId}/partners`}
+                  className="text-sm text-zinc-500 hover:text-zinc-900 hover:underline underline-offset-4 dark:hover:text-white"
+                >
+                  View all
+                </a>
+              </div>
+            ) : (
               <a
                 href={`/dash/events/${eventId}/partners`}
-                className="text-sm text-zinc-500 hover:text-zinc-900 hover:underline underline-offset-4 dark:hover:text-white"
+                className="text-sm font-medium text-primary hover:underline"
               >
-                View all
+                Add your first partner
               </a>
-            </div>
+            )}
           </DescriptionDetails>
           <DescriptionTerm>Participant Roles</DescriptionTerm>
           <DescriptionDetails>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-base/6 text-zinc-950 sm:text-sm/6 dark:text-white">
-                {participantRoles.length} role{participantRoles.length !== 1 ? 's' : ''}
-              </span>
+            {participantRoles.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-base/6 text-zinc-950 sm:text-sm/6 dark:text-white">
+                  {participantRoles.length} role{participantRoles.length !== 1 ? 's' : ''}
+                </span>
+                <a
+                  href={`/dash/events/${eventId}/participant-roles`}
+                  className="text-sm text-zinc-500 hover:text-zinc-900 hover:underline underline-offset-4 dark:hover:text-white"
+                >
+                  View all
+                </a>
+              </div>
+            ) : (
               <a
                 href={`/dash/events/${eventId}/participant-roles`}
-                className="text-sm text-zinc-500 hover:text-zinc-900 hover:underline underline-offset-4 dark:hover:text-white"
+                className="text-sm font-medium text-primary hover:underline"
               >
-                View all
+                Add your first participant role
               </a>
-            </div>
+            )}
           </DescriptionDetails>
           <DescriptionTerm>Partner Types</DescriptionTerm>
           <DescriptionDetails>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-base/6 text-zinc-950 sm:text-sm/6 dark:text-white">
-                {partnerTypes.length} type{partnerTypes.length !== 1 ? 's' : ''}
-              </span>
+            {partnerTypes.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-base/6 text-zinc-950 sm:text-sm/6 dark:text-white">
+                  {partnerTypes.length} type{partnerTypes.length !== 1 ? 's' : ''}
+                </span>
+                <a
+                  href={`/dash/events/${eventId}/partner-types`}
+                  className="text-sm text-zinc-500 hover:text-zinc-900 hover:underline underline-offset-4 dark:hover:text-white"
+                >
+                  View all
+                </a>
+              </div>
+            ) : (
               <a
                 href={`/dash/events/${eventId}/partner-types`}
-                className="text-sm text-zinc-500 hover:text-zinc-900 hover:underline underline-offset-4 dark:hover:text-white"
+                className="text-sm font-medium text-primary hover:underline"
               >
-                View all
+                Add your first partner type
               </a>
-            </div>
+            )}
           </DescriptionDetails>
         </DescriptionList>
       </div>

@@ -119,7 +119,7 @@ export function EmailHistoryWidget({
       ) : (
         <ScrollArea className="flex-1">
           <div className="space-y-2 pr-1">
-            {items.map((item) => (
+            {items.slice(0, 5).map((item) => (
               <Link
                 key={item.id}
                 href={`/dash/email-logs/${item.id}`}
