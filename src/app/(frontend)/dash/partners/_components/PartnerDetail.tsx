@@ -44,13 +44,7 @@ function mediaUrl(value: unknown): string | null {
   return null
 }
 
-export async function PartnerDetail({
-  partnerId,
-  userId,
-}: {
-  partnerId: string
-  userId: number
-}) {
+export async function PartnerDetail({ partnerId, userId }: { partnerId: string; userId: number }) {
   const partner = await getTwDashPartner(partnerId, userId)
   if (!partner) notFound()
 
@@ -66,7 +60,7 @@ export async function PartnerDetail({
           {logoUrl && (
             <div className="shrink-0">
               <img
-                className="size-20 rounded-xl object-contain"
+                className="size-20 rounded-xl object-cover"
                 src={logoUrl}
                 alt={partner.companyName}
               />

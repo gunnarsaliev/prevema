@@ -9,7 +9,7 @@ import config from '@/payload.config'
 import { getCachedParticipantRoles, getCachedUserOrgIds } from '@/lib/cached-queries'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
-import { EventParticipantsTeam9Client } from './EventParticipantsTeam9Client'
+import { Participants9 } from '@/components/participants9'
 import { getTwDashParticipants } from '../../../participants/data'
 import { getTwDashEvent } from '../../data'
 import type { Participant, ParticipantRole, Media } from '@/payload-types'
@@ -163,9 +163,7 @@ export default async function EventParticipantsPage({
           </Button>
         }
       />
-      <EventParticipantsTeam9Client
-        title="Participants"
-        description="Manage participants registered for this event."
+      <Participants9
         categories={categories}
         members={members}
         eventId={id}

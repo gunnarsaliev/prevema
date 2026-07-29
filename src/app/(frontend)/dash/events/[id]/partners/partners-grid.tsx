@@ -82,7 +82,7 @@ export default function PartnersGrid() {
             <img
               alt=""
               src={person.imageUrl}
-              className="size-10 shrink-0 rounded-full bg-gray-300 outline -outline-offset-1 outline-black/5 dark:bg-gray-700 dark:outline-white/10"
+              className="size-10 shrink-0 rounded-full bg-gray-300 object-cover outline -outline-offset-1 outline-black/5 dark:bg-gray-700 dark:outline-white/10"
             />
           </div>
           <div>
