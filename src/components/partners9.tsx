@@ -1,8 +1,10 @@
 'use client'
 
+import Link from 'next/link'
 import { Check, Copy, ExternalLink, MoreHorizontal, Plus, SearchIcon, Share2 } from 'lucide-react'
 import { useMemo, useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { PageHeader } from '@/components/layout/page-header'
 
 import { QuickViewDrawer } from '@/app/(frontend)/dash/components/QuickViewDrawer'
 import type { QuickViewItem } from '@/app/(frontend)/dash/components/QuickViewDrawer'
@@ -122,45 +124,13 @@ const Partners9 = ({
   })
 
   return (
-    <section className={cn('pt-4 pb-32', className)}>
-      <div className="container">
-        <div className="mt-14">
-          <div className="flex flex-col justify-between gap-4 md:flex-row">
-            <Tabs
-              value={selectedCategory}
-              onValueChange={handleTabChange}
-              className="-mx-8 overflow-x-auto px-8"
-            >
-              <ScrollableTabsList className="rounded-none">
-                <TabsList className="flex h-auto justify-start gap-4 overflow-y-hidden bg-background md:flex-wrap">
-                  {allCategories.map((category) => (
-                    <TabsTrigger
-                      key={category}
-                      value={category}
-                      className="relative flex flex-col items-center gap-2 overflow-visible whitespace-nowrap !shadow-none data-[state=active]:text-foreground"
-                    >
-                      {category}
-                      <span
-                        className={cn(
-                          'absolute -bottom-1 h-0.5 w-full bg-primary opacity-0',
-                          selectedCategory === category && 'opacity-100',
-                        )}
-                      />
-                    </TabsTrigger>
-                  ))}
-                  <TabsTrigger
-                    value={CREATE_TAB}
-                    className="relative flex flex-col items-center gap-2 overflow-visible whitespace-nowrap !shadow-none data-[state=active]:text-foreground"
-                  >
-                    <span className="flex items-center gap-1">
-                      <Plus className="size-3.5" />
-                      Create new
-                    </span>
-                    <span className="absolute -bottom-1 h-0.5 w-full bg-primary opacity-0" />
-                  </TabsTrigger>
-                </TabsList>
-              </ScrollableTabsList>
-            </Tabs>
+    <>
+      <PageHeader
+        title="Partners"
+        description="Manage partners registered for this event."
+        tooltip="Partners registered for this event"
+        button={
+          <div className="flex items-center gap-3">
             {selectedPartnerTypeId != null && (
               <div className="flex items-center gap-3 text-sm">
                 <a
@@ -206,167 +176,229 @@ const Partners9 = ({
                 </button>
               </div>
             )}
-            <div className="flex items-center justify-end gap-2">
-              <div
-                className={cn(
-                  'flex items-center overflow-hidden transition-all duration-300 ease-out',
-                  isSearchOpen ? 'w-64' : 'w-0',
-                )}
+            <Button variant="outline" asChild>
+              <Link href={`/dash/events/${eventId}/partner-types`}>Partner types</Link>
+            </Button>
+          </div>
+        }
+      />
+      <section className={cn('pt-4 pb-32', className)}>
+        <div className="container">
+          <div className="mt-14">
+            <div className="flex flex-col justify-between gap-4 md:flex-row">
+              <Tabs
+                value={selectedCategory}
+                onValueChange={handleTabChange}
+                className="-mx-8 overflow-x-auto px-8"
               >
-                <Input
-                  id="partners9-search"
-                  placeholder="Search partners"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
+                <ScrollableTabsList className="rounded-none">
+                  <TabsList className="flex h-auto justify-start gap-4 overflow-y-hidden bg-background md:flex-wrap">
+                    {allCategories.map((category) => (
+                      <TabsTrigger
+                        key={category}
+                        value={category}
+                        className="relative flex flex-col items-center gap-2 overflow-visible whitespace-nowrap !shadow-none data-[state=active]:text-foreground"
+                      >
+                        {category}
+                        <span
+                          className={cn(
+                            'absolute -bottom-1 h-0.5 w-full bg-primary opacity-0',
+                            selectedCategory === category && 'opacity-100',
+                          )}
+                        />
+                      </TabsTrigger>
+                    ))}
+                    <TabsTrigger
+                      value={CREATE_TAB}
+                      className="relative flex flex-col items-center gap-2 overflow-visible whitespace-nowrap !shadow-none data-[state=active]:text-foreground"
+                    >
+                      <span className="flex items-center gap-1">
+                        <Plus className="size-3.5" />
+                        Create new
+                      </span>
+                      <span className="absolute -bottom-1 h-0.5 w-full bg-primary opacity-0" />
+                    </TabsTrigger>
+                  </TabsList>
+                </ScrollableTabsList>
+              </Tabs>
+
+              <div className="flex items-center justify-end gap-2">
+                <div
+                  className={cn(
+                    'flex items-center overflow-hidden transition-all duration-300 ease-out',
+                    isSearchOpen ? 'w-64' : 'w-0',
+                  )}
+                >
+                  <Input
+                    id="partners9-search"
+                    placeholder="Search partners"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Search"
+                  onClick={() => setIsSearchOpen((open) => !open)}
+                >
+                  <SearchIcon className="size-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSendEmailOpen(true)}
+                  disabled={!organizationId}
+                >
+                  Send emails
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => setCreateDesignOpen(true)}
+                  disabled={!organizationId}
+                >
+                  {selectedCategory ? `Create ${selectedCategory} design` : 'Create design'}
+                </Button>
               </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Search"
-                onClick={() => setIsSearchOpen((open) => !open)}
+            </div>
+            <div className="mt-6 flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">
+                {filteredMembers.length} {selectedCategory || 'partners'}
+              </span>
+            </div>
+            <div className="mt-9 grid gap-8 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <button
+                key="add-partner"
+                type="button"
+                onClick={() =>
+                  eventId
+                    ? setCreatePartnerOpen(true)
+                    : (window.location.href = '/dash/partners/create')
+                }
+                className="relative flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-background p-7 text-center transition-colors hover:bg-accent/50"
               >
-                <SearchIcon className="size-4" />
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setSendEmailOpen(true)}
-                disabled={!organizationId}
-              >
-                Send emails
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => setCreateDesignOpen(true)}
-                disabled={!organizationId}
-              >
-                {selectedCategory ? `Create ${selectedCategory} design` : 'Create design'}
-              </Button>
+                <div className="flex size-28 items-center justify-center rounded-full border border-border bg-muted">
+                  <Plus className="size-10 text-muted-foreground" />
+                </div>
+                <div className="mt-6">
+                  <p className="text-xl font-medium text-primary">
+                    Add new {selectedCategory || 'partner'}
+                  </p>
+                </div>
+              </button>
+              {isCreatingPartner && (
+                <div className="relative rounded-2xl border border-border bg-background p-7 text-center animate-pulse">
+                  <div className="mx-auto size-28 rounded-full bg-muted" />
+                  <div className="mt-6 flex flex-col items-center gap-2">
+                    <div className="h-5 w-32 rounded-md bg-muted" />
+                    <div className="h-4 w-24 rounded-md bg-muted" />
+                  </div>
+                </div>
+              )}
+              {filteredMembers.map((member, idx) => (
+                <div
+                  key={idx}
+                  className="relative rounded-2xl border border-border bg-background p-7 text-center"
+                >
+                  {member.detailItem && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="absolute top-3 right-3 size-8 text-muted-foreground"
+                      aria-label="View details"
+                      onClick={() => setSelectedDetail(member.detailItem!)}
+                    >
+                      <MoreHorizontal className="size-4" />
+                    </Button>
+                  )}
+                  {member.detailItem ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDetail(member.detailItem!)}
+                      className="mx-auto block cursor-pointer p-0"
+                    >
+                      <img
+                        src={member.image}
+                        alt={member.name}
+                        className="mx-auto aspect-square size-28 rounded-full border border-border object-cover"
+                      />
+                    </button>
+                  ) : (
+                    <img
+                      src={member.image}
+                      alt={member.name}
+                      className="mx-auto aspect-square size-28 rounded-full border border-border object-cover"
+                    />
+                  )}
+                  <div className="mt-6 flex flex-col justify-center">
+                    {member.detailItem ? (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDetail(member.detailItem!)}
+                        className="text-xl font-medium text-primary hover:underline cursor-pointer p-0"
+                      >
+                        {member.name}
+                      </button>
+                    ) : (
+                      <p className="text-xl font-medium text-primary">{member.name}</p>
+                    )}
+                    <p className="text-sm text-muted-foreground">{member.role}</p>
+                  </div>
+                  {member.tierName && (
+                    <>
+                      <Separator className="my-6 bg-linear-to-r from-background via-border to-background" />
+                      <p className="text-sm text-muted-foreground">{member.tierName} tier</p>
+                    </>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
-          <div className="mt-6 flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">
-              {filteredMembers.length} {selectedCategory || 'partners'}
-            </span>
-          </div>
-          <div className="mt-9 grid gap-8 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            <button
-              key="add-partner"
-              type="button"
-              onClick={() =>
-                eventId
-                  ? setCreatePartnerOpen(true)
-                  : (window.location.href = '/dash/partners/create')
-              }
-              className="relative flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-background p-7 text-center transition-colors hover:bg-accent/50"
-            >
-              <div className="flex size-28 items-center justify-center rounded-full border border-border bg-muted">
-                <Plus className="size-10 text-muted-foreground" />
-              </div>
-              <div className="mt-6">
-                <p className="text-xl font-medium text-primary">
-                  Add new {selectedCategory || 'partner'}
-                </p>
-              </div>
-            </button>
-            {isCreatingPartner && (
-              <div className="relative rounded-2xl border border-border bg-background p-7 text-center animate-pulse">
-                <div className="mx-auto size-28 rounded-full bg-muted" />
-                <div className="mt-6 flex flex-col items-center gap-2">
-                  <div className="h-5 w-32 rounded-md bg-muted" />
-                  <div className="h-4 w-24 rounded-md bg-muted" />
-                </div>
-              </div>
-            )}
-            {filteredMembers.map((member, idx) => (
-              <div
-                key={idx}
-                className="relative rounded-2xl border border-border bg-background p-7 text-center"
-              >
-                {member.detailItem && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="absolute top-3 right-3 size-8 text-muted-foreground"
-                    aria-label="View details"
-                    onClick={() => setSelectedDetail(member.detailItem!)}
-                  >
-                    <MoreHorizontal className="size-4" />
-                  </Button>
-                )}
-                <img
-                  src={member.image}
-                  alt={member.name}
-                  className="mx-auto aspect-square size-28 rounded-full border border-border object-cover"
-                />
-                <div className="mt-6 flex flex-col justify-center">
-                  {member.detailHref ? (
-                    <a
-                      href={member.detailHref}
-                      className="text-xl font-medium text-primary hover:underline"
-                    >
-                      {member.name}
-                    </a>
-                  ) : (
-                    <p className="text-xl font-medium text-primary">{member.name}</p>
-                  )}
-                  <p className="text-sm text-muted-foreground">{member.role}</p>
-                </div>
-                {member.tierName && (
-                  <>
-                    <Separator className="my-6 bg-linear-to-r from-background via-border to-background" />
-                    <p className="text-sm text-muted-foreground">{member.tierName} tier</p>
-                  </>
-                )}
-              </div>
-            ))}
-          </div>
         </div>
-      </div>
-      <QuickViewDrawer item={selectedDetail} onClose={() => setSelectedDetail(null)} />
-      <CreatePartnerTypeDrawer
-        eventId={eventId ? Number(eventId) : undefined}
-        open={createTypeOpen}
-        onOpenChange={setCreateTypeOpen}
-        onCreated={(item) => {
-          setExtraCategories((prev) => [...prev, { name: item.name, id: item.id }])
-          setSelectedCategory(item.name)
-          router.refresh()
-        }}
-      />
-      <GenerateWithPrevemaDrawer
-        open={createDesignOpen}
-        onOpenChange={setCreateDesignOpen}
-        partnerIds={designPartnerIds}
-        organizationId={organizationId ?? null}
-        partnerTypeIds={designPartnerTypeIds}
-        availablePartners={availablePartners}
-      />
-      {organizationId && (
-        <BulkEmailDrawer
-          open={sendEmailOpen}
-          onOpenChange={setSendEmailOpen}
-          participantIds={designPartnerIds}
-          organizationId={organizationId}
-          entityType="partner"
-        />
-      )}
-      {eventId && selectedPartnerTypeId != null && (
-        <CreatePartnerDrawer
-          open={createPartnerOpen}
-          onOpenChange={setCreatePartnerOpen}
-          eventId={Number(eventId)}
-          partnerTypeId={selectedPartnerTypeId}
-          partnerTypeName={selectedCategory}
-          onSubmitting={setIsCreatingPartner}
-          onCreated={async () => {
-            await router.refresh()
-            setIsCreatingPartner(false)
+        <QuickViewDrawer item={selectedDetail} onClose={() => setSelectedDetail(null)} />
+        <CreatePartnerTypeDrawer
+          eventId={eventId ? Number(eventId) : undefined}
+          open={createTypeOpen}
+          onOpenChange={setCreateTypeOpen}
+          onCreated={(item) => {
+            setExtraCategories((prev) => [...prev, { name: item.name, id: item.id }])
+            setSelectedCategory(item.name)
+            router.refresh()
           }}
         />
-      )}
-    </section>
+        <GenerateWithPrevemaDrawer
+          open={createDesignOpen}
+          onOpenChange={setCreateDesignOpen}
+          partnerIds={designPartnerIds}
+          organizationId={organizationId ?? null}
+          partnerTypeIds={designPartnerTypeIds}
+          availablePartners={availablePartners}
+        />
+        {organizationId && (
+          <BulkEmailDrawer
+            open={sendEmailOpen}
+            onOpenChange={setSendEmailOpen}
+            participantIds={designPartnerIds}
+            organizationId={organizationId}
+            entityType="partner"
+          />
+        )}
+        {eventId && selectedPartnerTypeId != null && (
+          <CreatePartnerDrawer
+            open={createPartnerOpen}
+            onOpenChange={setCreatePartnerOpen}
+            eventId={Number(eventId)}
+            partnerTypeId={selectedPartnerTypeId}
+            partnerTypeName={selectedCategory}
+            onSubmitting={setIsCreatingPartner}
+            onCreated={async () => {
+              await router.refresh()
+              setIsCreatingPartner(false)
+            }}
+          />
+        )}
+      </section>
+    </>
   )
 }
 

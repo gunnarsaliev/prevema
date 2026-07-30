@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { headers as getHeaders } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { getPayload } from 'payload'
@@ -11,8 +10,6 @@ import { Partners9 } from '@/components/partners9'
 import type { Partner, PartnerType, Media, PartnerTier } from '@/payload-types'
 import type { QuickViewItem, BadgeColor } from '@/app/(frontend)/dash/components/QuickViewDrawer'
 import { Mail, User, Briefcase, Globe, Calendar } from 'lucide-react'
-import { PageHeader } from '@/components/layout/page-header'
-import { Button } from '@/components/ui/button'
 
 export const metadata: Metadata = {
   title: 'Partners',
@@ -160,16 +157,6 @@ export default async function EventPartnersPage({ params }: { params: Promise<{ 
 
   return (
     <>
-      <PageHeader
-        title="Partners"
-        description="Manage partners registered for this event."
-        tooltip="Partners registered for this event"
-        button={
-          <Button variant="outline" asChild>
-            <Link href={`/dash/events/${eventId}/partner-types`}>Partner types</Link>
-          </Button>
-        }
-      />
       <Partners9
         categories={categories}
         members={members}

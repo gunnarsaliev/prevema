@@ -78,6 +78,7 @@ interface QuickViewDrawerProps {
   item: QuickViewItem | null
   onClose: () => void
   onDelete?: (id: QuickViewItem['id']) => void
+  actions?: React.ReactNode
 }
 
 const panelSpring = { type: 'spring' as const, damping: 30, stiffness: 280 }
@@ -155,7 +156,7 @@ function AvatarGroupRow({ group }: { group: QuickViewAvatarGroup }) {
   )
 }
 
-export function QuickViewDrawer({ item, onClose, onDelete }: QuickViewDrawerProps) {
+export function QuickViewDrawer({ item, onClose, onDelete, actions }: QuickViewDrawerProps) {
   const isOpen = item !== null
 
   const [displayItem, setDisplayItem] = useState<QuickViewItem | null>(null)
@@ -282,6 +283,7 @@ export function QuickViewDrawer({ item, onClose, onDelete }: QuickViewDrawerProp
 
                           {/* Body */}
                           <div className="flex flex-1 flex-col gap-5 px-5 pt-4 pb-5">
+                            {actions}
                             {displayItem.fields && displayItem.fields.length > 0 && (
                               <dl className="space-y-2.5">
                                 {displayItem.fields.map((field, i) => (
@@ -382,6 +384,7 @@ export function QuickViewDrawer({ item, onClose, onDelete }: QuickViewDrawerProp
 
                           {/* Body */}
                           <div className="flex flex-1 flex-col gap-5 px-5 pt-4 pb-5">
+                            {actions}
                             {displayItem.fields && displayItem.fields.length > 0 && (
                               <dl className="space-y-2.5">
                                 {displayItem.fields.map((field, i) => (

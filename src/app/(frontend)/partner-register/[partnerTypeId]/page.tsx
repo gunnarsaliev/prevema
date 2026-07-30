@@ -14,7 +14,6 @@ type Props = {
 
 export default async function PartnerRegisterPage({ params }: Props) {
   const { partnerTypeId } = await params
-  const eventId = undefined
   const payload = await getPayload({ config: configPromise })
 
   // Fetch the partner type
@@ -38,14 +37,21 @@ export default async function PartnerRegisterPage({ params }: Props) {
       ? partnerType.organization.id
       : partnerType.organization
 
-  // If eventId is provided in URL, fetch that specific event
+  // Resolve the event linked to this partner type, if any
+  const linkedEventId =
+    typeof partnerType.event === 'object' && partnerType.event
+      ? partnerType.event.id
+      : partnerType.event || undefined
+
+  let eventId: string | undefined = undefined
   let event = null
   let eventImage = null
-  if (eventId) {
+
+  if (linkedEventId) {
     try {
       const fetchedEvent = await payload.findByID({
         collection: 'events',
-        id: eventId,
+        id: linkedEventId,
         depth: 1,
       })
 
@@ -57,6 +63,7 @@ export default async function PartnerRegisterPage({ params }: Props) {
             fetchedEvent.organization.id === orgId)) &&
         (fetchedEvent.status === 'open' || fetchedEvent.status === 'planning')
       ) {
+        eventId = String(linkedEventId)
         event = {
           name: fetchedEvent.name,
           description: fetchedEvent.description || null,
@@ -70,16 +77,14 @@ export default async function PartnerRegisterPage({ params }: Props) {
         if (fetchedEvent.image && typeof fetchedEvent.image === 'object') {
           eventImage = (fetchedEvent.image as { url?: string | null }).url || null
         }
-      } else {
-        // Event doesn't belong to org or isn't open/planning
-        notFound()
       }
+      // Linked event doesn't belong to org or isn't open/planning — fall back to dropdown below
     } catch {
-      notFound()
+      // Linked event not found — fall back to dropdown below
     }
   }
 
-  // Fetch all open/planning events for the org (for dropdown if no eventId provided)
+  // Fetch all open/planning events for the org (for dropdown if no valid linked event)
   let events: { id: string; name: string }[] | null = null
   if (!eventId) {
     const { docs: orgEvents } = await payload.find({
