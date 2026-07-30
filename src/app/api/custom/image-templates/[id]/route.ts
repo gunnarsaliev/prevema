@@ -15,6 +15,8 @@ interface UpdateTemplateRequest {
   elements?: CanvasElement[]
   previewImageBase64?: string
   isActive?: boolean
+  participantRole?: (string | number)[]
+  partnerType?: (string | number)[]
 }
 
 /**
@@ -85,6 +87,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       elements,
       previewImageBase64,
       isActive,
+      participantRole,
+      partnerType,
     } = body
 
     // Upload preview image if provided
@@ -201,6 +205,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     if (cleanedElements !== undefined) updateData.elements = cleanedElements
     if (isActive !== undefined) updateData.isActive = isActive
+    if (participantRole !== undefined) updateData.participantRole = participantRole
+    if (partnerType !== undefined) updateData.partnerType = partnerType
 
     if (backgroundImageId !== undefined) {
       updateData.backgroundImage = backgroundImageId

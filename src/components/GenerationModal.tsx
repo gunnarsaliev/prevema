@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { X, Image as ImageIcon, CheckCircle2, XCircle, AlertCircle, Loader2 } from 'lucide-react'
-import { VARIABLE_FIELD_MAPPING } from '@/services/variableMapping'
+import { VARIABLE_FIELD_MAPPING, PARTNER_VARIABLE_FIELD_MAPPING } from '@/services/variableMapping'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
@@ -201,6 +201,10 @@ export const GenerationModal: React.FC<GenerationModalProps> = ({
    */
   const extractVariables = (elements: CanvasElement[]): VariableInfo[] => {
     const variables: VariableInfo[] = []
+    const fieldMapping =
+      entityType === 'partner'
+        ? { ...VARIABLE_FIELD_MAPPING, ...PARTNER_VARIABLE_FIELD_MAPPING }
+        : VARIABLE_FIELD_MAPPING
 
     elements.forEach((element) => {
       // Only process variable elements (text-variable or image-variable)
@@ -208,8 +212,8 @@ export const GenerationModal: React.FC<GenerationModalProps> = ({
         (element.type === 'text-variable' || element.type === 'image-variable') &&
         element.variableType
       ) {
-        // Map variable type to participant field using the mapping service
-        const participantField = VARIABLE_FIELD_MAPPING[element.variableType] || 'unknown'
+        // Map variable type to the entity field using the mapping service
+        const participantField = fieldMapping[element.variableType] || 'unknown'
 
         variables.push({
           type: element.type === 'text-variable' ? 'text' : 'image',

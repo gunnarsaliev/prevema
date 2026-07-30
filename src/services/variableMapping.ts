@@ -19,7 +19,19 @@ export const VARIABLE_FIELD_MAPPING: Record<string, string> = {
   // Image variables
   PROFILE_IMAGE: 'imageUrl',
   COMPANY_LOGO: 'companyLogoUrl',
-  COMPANY_BANNER: 'companyLogoUrl', // Fallback to logo if no banner field
+  COMPANY_BANNER: 'companyBanner',
+}
+
+/**
+ * Mapping overrides for variable types whose field names differ on the
+ * Partner collection (e.g. Partners store their logo upload in
+ * `companyLogo`, not `companyLogoUrl`, and have a dedicated `companyBanner`
+ * upload field instead of reusing the logo).
+ */
+export const PARTNER_VARIABLE_FIELD_MAPPING: Record<string, string> = {
+  COMPANY_LOGO: 'companyLogo',
+  COMPANY_BANNER: 'companyBanner',
+  COMPANY_WEBSITE: 'companyWebsiteUrl',
 }
 
 /**

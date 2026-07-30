@@ -3,12 +3,31 @@
 import { useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Image as ImageIcon } from 'lucide-react'
+
+interface RelationOption {
+  id: string | number
+  name: string
+}
 
 interface BackgroundPanelProps {
   backgroundValue: string
   onBackgroundChange: (value: string) => void
   onBackgroundImageUpload: (file: File) => void
+  roles?: RelationOption[]
+  partnerTypes?: RelationOption[]
+  participantRoleId?: string
+  partnerTypeId?: string
+  onParticipantRoleChange?: (value: string) => void
+  onPartnerTypeChange?: (value: string) => void
 }
 
 const GRADIENTS = [
@@ -22,15 +41,30 @@ const GRADIENTS = [
 ]
 
 const SOLID_COLORS = [
-  '#FFFFFF', '#2D3436', '#636E72', '#FF6B6B',
-  '#4ECDC4', '#45B7D1', '#96CEB4', '#74B9FF',
-  '#A29BFE', '#FD79A8', '#FDCB6E', '#6C5CE7',
+  '#FFFFFF',
+  '#2D3436',
+  '#636E72',
+  '#FF6B6B',
+  '#4ECDC4',
+  '#45B7D1',
+  '#96CEB4',
+  '#74B9FF',
+  '#A29BFE',
+  '#FD79A8',
+  '#FDCB6E',
+  '#6C5CE7',
 ]
 
 export default function BackgroundPanel({
   backgroundValue,
   onBackgroundChange,
   onBackgroundImageUpload,
+  roles = [],
+  partnerTypes = [],
+  participantRoleId = '',
+  partnerTypeId = '',
+  onParticipantRoleChange,
+  onPartnerTypeChange,
 }: BackgroundPanelProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -63,6 +97,57 @@ export default function BackgroundPanel({
         <ImageIcon className="w-4 h-4" />
         <span>Upload Background Image</span>
       </Button>
+
+      <Separator />
+
+      <div className="space-y-3">
+        <div className="space-y-1">
+          <h3 className="text-sm font-semibold text-foreground">Template Audience</h3>
+          <p className="text-xs text-muted-foreground">
+            Restrict this design to specific roles or types
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Participant Role (optional)</Label>
+          <Select
+            value={participantRoleId || 'none'}
+            onValueChange={(v) => onParticipantRoleChange?.(v === 'none' ? '' : v)}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Select a role..." />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">None</SelectItem>
+              {roles.map((r) => (
+                <SelectItem key={String(r.id)} value={String(r.id)}>
+                  {r.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Partner Type (optional)</Label>
+          <Select
+            value={partnerTypeId || 'none'}
+            onValueChange={(v) => onPartnerTypeChange?.(v === 'none' ? '' : v)}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Select a type..." />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">None</SelectItem>
+              {partnerTypes.map((pt) => (
+                <SelectItem key={String(pt.id)} value={String(pt.id)}>
+                  {pt.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
 
       <Separator />
 

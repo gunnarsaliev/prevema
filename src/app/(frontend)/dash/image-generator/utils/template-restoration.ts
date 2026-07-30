@@ -38,6 +38,8 @@ export interface LoadedTemplate {
   backgroundColor?: string
   elements: CanvasElement[] | string
   previewImage?: string
+  participantRole?: Array<{ id: number; name: string } | number>
+  partnerType?: Array<{ id: number; name: string } | number>
   createdAt: string
   updatedAt: string
 }

@@ -101,14 +101,13 @@ export default function ImageTemplateGenerator() {
   const [isLoading, setIsLoading] = useState(false)
   const [savedTemplates, setSavedTemplates] = useState<any[]>([])
 
-  // Participant roles and partner types for create mode
+  // Participant roles and partner types (template audience selection)
   const [participantRoles, setParticipantRoles] = useState<{ id: number; name: string }[]>([])
   const [partnerTypes, setPartnerTypes] = useState<{ id: number; name: string }[]>([])
   const [selectedRoleIds, setSelectedRoleIds] = useState<number[]>([])
   const [selectedTypeIds, setSelectedTypeIds] = useState<number[]>([])
 
   useEffect(() => {
-    if (editMode.mode !== 'create') return
     const controller = new AbortController()
 
     Promise.all([
@@ -783,12 +782,8 @@ export default function ImageTemplateGenerator() {
         width: selectedTemplate.width,
         height: selectedTemplate.height,
         elements: currentElements,
-        ...(editMode.mode === 'create' && selectedRoleIds.length > 0
-          ? { participantRole: selectedRoleIds }
-          : {}),
-        ...(editMode.mode === 'create' && selectedTypeIds.length > 0
-          ? { partnerType: selectedTypeIds }
-          : {}),
+        participantRole: selectedRoleIds,
+        partnerType: selectedTypeIds,
       }
 
       console.log('💾 Save - Background debug:', {
@@ -995,6 +990,12 @@ export default function ImageTemplateGenerator() {
       width: template.width,
       height: template.height,
     })
+
+    // Restore the template's existing audience selection (participant roles / partner types)
+    setSelectedRoleIds(
+      (template.participantRole || []).map((r) => (typeof r === 'object' ? r.id : r)),
+    )
+    setSelectedTypeIds((template.partnerType || []).map((t) => (typeof t === 'object' ? t.id : t)))
 
     // 2. Restore elements using the template restoration utility
     // Requirements: 1.1, 1.2, 1.3, 1.4

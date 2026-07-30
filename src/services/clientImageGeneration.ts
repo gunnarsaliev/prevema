@@ -9,7 +9,7 @@ import {
   drawRotatedText,
   drawRotatedImage,
 } from '@/utils/clientCanvasUtils'
-import { VARIABLE_FIELD_MAPPING } from './variableMapping'
+import { VARIABLE_FIELD_MAPPING, PARTNER_VARIABLE_FIELD_MAPPING } from './variableMapping'
 
 /**
  * Canvas element structure from the image generator
@@ -461,11 +461,26 @@ export class ClientImageGenerationService {
         ctx.beginPath()
         ctx.moveTo(element.x + radius, element.y)
         ctx.lineTo(element.x + targetWidth - radius, element.y)
-        ctx.quadraticCurveTo(element.x + targetWidth, element.y, element.x + targetWidth, element.y + radius)
+        ctx.quadraticCurveTo(
+          element.x + targetWidth,
+          element.y,
+          element.x + targetWidth,
+          element.y + radius,
+        )
         ctx.lineTo(element.x + targetWidth, element.y + targetHeight - radius)
-        ctx.quadraticCurveTo(element.x + targetWidth, element.y + targetHeight, element.x + targetWidth - radius, element.y + targetHeight)
+        ctx.quadraticCurveTo(
+          element.x + targetWidth,
+          element.y + targetHeight,
+          element.x + targetWidth - radius,
+          element.y + targetHeight,
+        )
         ctx.lineTo(element.x + radius, element.y + targetHeight)
-        ctx.quadraticCurveTo(element.x, element.y + targetHeight, element.x, element.y + targetHeight - radius)
+        ctx.quadraticCurveTo(
+          element.x,
+          element.y + targetHeight,
+          element.x,
+          element.y + targetHeight - radius,
+        )
         ctx.lineTo(element.x, element.y + radius)
         ctx.quadraticCurveTo(element.x, element.y, element.x + radius, element.y)
         ctx.closePath()
@@ -483,13 +498,36 @@ export class ClientImageGenerationService {
   }
 
   /**
+   * Determine whether an entity is a Partner (as opposed to a Participant)
+   * @param entity - Participant or Partner object
+   * @returns True if the entity is a Partner
+   */
+  private isPartner(entity: ImageEntity): entity is Partner {
+    return 'partnerType' in entity
+  }
+
+  /**
+   * Resolve the field name for a variable type, taking entity-specific
+   * field mapping overrides (e.g. Partners) into account
+   * @param variableType - The variable type (e.g., "COMPANY_LOGO")
+   * @param entity - The participant or partner object
+   * @returns The resolved field name, or undefined if not mapped
+   */
+  private resolveFieldName(variableType: string, entity: ImageEntity): string | undefined {
+    if (this.isPartner(entity) && PARTNER_VARIABLE_FIELD_MAPPING[variableType]) {
+      return PARTNER_VARIABLE_FIELD_MAPPING[variableType]
+    }
+    return VARIABLE_FIELD_MAPPING[variableType]
+  }
+
+  /**
    * Get entity field value by variable type for text variables
    * @param variableType - The variable type (e.g., "NAME", "EMAIL")
    * @param entity - The participant or partner object
    * @returns The field value as a string, or empty string if not found
    */
   private getFieldValue(variableType: string, entity: ImageEntity): string {
-    const fieldName = VARIABLE_FIELD_MAPPING[variableType]
+    const fieldName = this.resolveFieldName(variableType, entity)
 
     if (!fieldName) {
       return ''
@@ -507,26 +545,49 @@ export class ClientImageGenerationService {
   }
 
   /**
+   * Resolve a Media document's URL from its raw ID.
+   * Used as a fallback when an upload relationship comes back unpopulated
+   * (e.g. the entity was fetched with insufficient `depth`).
+   * @param mediaId - The Media document ID
+   * @returns The media URL, or null if it could not be resolved
+   */
+  private async resolveMediaUrlById(mediaId: number): Promise<string | null> {
+    try {
+      const response = await fetch(`/api/media/${mediaId}`, { credentials: 'include' })
+      if (!response.ok) return null
+      const media = (await response.json()) as Media
+      return media?.url || null
+    } catch (error) {
+      console.error(`Error resolving media ${mediaId}:`, error)
+      return null
+    }
+  }
+
+  /**
    * Get entity image URL by variable type for image variables
    * Converts relative URLs to absolute URLs for client-side image loading
    * @param variableType - The variable type (e.g., "PROFILE_IMAGE", "COMPANY_LOGO")
    * @param entity - The participant or partner object
    * @returns The absolute image URL as a string, or null if not found
    */
-  private async getImageUrl(
-    variableType: string,
-    entity: ImageEntity,
-  ): Promise<string | null> {
-    const fieldName = VARIABLE_FIELD_MAPPING[variableType]
+  private async getImageUrl(variableType: string, entity: ImageEntity): Promise<string | null> {
+    const fieldName = this.resolveFieldName(variableType, entity)
 
     if (!fieldName) {
       return null
     }
 
-    // For COMPANY_LOGO on partners: try companyLogo (Media upload) if companyLogoUrl (string) is absent
     const valuesToTry: unknown[] = [entity[fieldName as keyof ImageEntity]]
-    if (variableType === 'COMPANY_LOGO' && 'companyLogo' in entity) {
-      valuesToTry.push((entity as Partner).companyLogo)
+
+    // Partners store the company logo in two separate fields: an upload
+    // relationship (`companyLogo`) and a plain-string URL (`companyLogoUrl`).
+    // Try both so the image renders regardless of which one was filled in.
+    // NOTE: participants also have `companyLogoUrl` (a string URL field), so
+    // this fallback must be gated to partners only to avoid a double-push.
+    if (variableType === 'COMPANY_LOGO' && this.isPartner(entity)) {
+      const partner = entity as Partner
+      if (partner.companyLogo) valuesToTry.push(partner.companyLogo)
+      if (partner.companyLogoUrl) valuesToTry.push(partner.companyLogoUrl)
     }
 
     let url: string | null = null
@@ -538,12 +599,23 @@ export class ClientImageGenerationService {
         url = (value as Media).url || null
       } else if (typeof value === 'string' && value.length > 0) {
         url = value
+      } else if (typeof value === 'number') {
+        // The relationship wasn't populated (e.g. missing/insufficient `depth`
+        // on the API request that supplied this entity) — only the raw media
+        // ID is available. Resolve it directly so the image still renders.
+        url = await this.resolveMediaUrlById(value)
       }
 
       if (url) break
     }
 
-    if (!url) return null
+    if (!url) {
+      console.debug(
+        `[ImageGeneration] No image URL for variable "${variableType}" ` +
+          `(field "${fieldName}") on entity ${entity.id} — field is empty or unpopulated; skipping element.`,
+      )
+      return null
+    }
 
     // Convert relative URLs to absolute URLs
     if (url.startsWith('/')) {
@@ -585,15 +657,13 @@ export class ClientImageGenerationService {
       const keys = Object.keys(elements)
 
       // Check if all keys are numeric (0, 1, 2, etc.)
-      const allNumeric = keys.every(key => /^\d+$/.test(key))
+      const allNumeric = keys.every((key) => /^\d+$/.test(key))
 
       if (allNumeric && keys.length > 0) {
         // Convert object with numeric keys to array
-        const sorted = keys
-          .map(key => parseInt(key, 10))
-          .sort((a, b) => a - b)
+        const sorted = keys.map((key) => parseInt(key, 10)).sort((a, b) => a - b)
 
-        return sorted.map(index => (elements as any)[String(index)]) as CanvasElement[]
+        return sorted.map((index) => (elements as any)[String(index)]) as CanvasElement[]
       }
     }
 

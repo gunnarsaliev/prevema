@@ -15,6 +15,11 @@ import VariablesPanel from './components/variables-panel'
 import EditorTopbar from './components/editor-topbar'
 import CreateDesignDrawer from './CreateDesignDrawer'
 
+interface RelationOption {
+  id: string | number
+  name: string
+}
+
 interface DesignCard {
   id: string
   name: string
@@ -25,6 +30,8 @@ interface DesignCard {
   backgroundColor?: string
   backgroundImage?: string
   elements: unknown
+  participantRole?: RelationOption[]
+  partnerType?: RelationOption[]
 }
 
 interface DesignToolClientProps {
@@ -52,7 +59,27 @@ export default function DesignToolClient({ eventId }: DesignToolClientProps) {
   const [elements, setElements] = useState<CanvasElement[]>([])
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [participantRoleId, setParticipantRoleId] = useState<string>('')
+  const [partnerTypeId, setPartnerTypeId] = useState<string>('')
+  const [roles, setRoles] = useState<RelationOption[]>([])
+  const [partnerTypes, setPartnerTypes] = useState<RelationOption[]>([])
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+
+  useEffect(() => {
+    fetch(`/api/custom/participant-roles?event=${eventId}`, { credentials: 'include' })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.success) setRoles(data.roles)
+      })
+      .catch(() => {})
+
+    fetch(`/api/custom/partner-types?event=${eventId}`, { credentials: 'include' })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.success) setPartnerTypes(data.partnerTypes)
+      })
+      .catch(() => {})
+  }, [eventId])
 
   const fetchDesigns = useCallback(async () => {
     setIsLoadingList(true)
@@ -74,6 +101,8 @@ export default function DesignToolClient({ eventId }: DesignToolClientProps) {
             backgroundColor: t.backgroundColor,
             backgroundImage: t.backgroundImage,
             elements: t.elements,
+            participantRole: t.participantRole,
+            partnerType: t.partnerType,
           })),
         )
       }
@@ -107,6 +136,8 @@ export default function DesignToolClient({ eventId }: DesignToolClientProps) {
     setElements(restoredElements)
     setTemplateName(design.name)
     setSelectedElementId(null)
+    setParticipantRoleId(design.participantRole?.[0] ? String(design.participantRole[0].id) : '')
+    setPartnerTypeId(design.partnerType?.[0] ? String(design.partnerType[0].id) : '')
     setEditingDesign({ id: design.id })
   }, [])
 
@@ -265,6 +296,8 @@ export default function DesignToolClient({ eventId }: DesignToolClientProps) {
       width: selectedTemplate.width,
       height: selectedTemplate.height,
       elements: serialisedElements,
+      participantRole: participantRoleId ? [participantRoleId] : [],
+      partnerType: partnerTypeId ? [partnerTypeId] : [],
     }
 
     const bg = selectedTemplate.backgroundImage
@@ -349,6 +382,12 @@ export default function DesignToolClient({ eventId }: DesignToolClientProps) {
                       setSelectedTemplate((prev) => ({ ...prev, backgroundImage: value }))
                     }
                     onBackgroundImageUpload={handleBackgroundImageUpload}
+                    roles={roles}
+                    partnerTypes={partnerTypes}
+                    participantRoleId={participantRoleId}
+                    partnerTypeId={partnerTypeId}
+                    onParticipantRoleChange={setParticipantRoleId}
+                    onPartnerTypeChange={setPartnerTypeId}
                   />
                 </TabsContent>
                 <TabsContent value="layers" className="mt-0">
