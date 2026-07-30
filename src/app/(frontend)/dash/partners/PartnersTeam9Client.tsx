@@ -8,6 +8,7 @@ interface PartnersTeam9ClientProps {
   eventId?: string
   toolbar?: React.ReactNode
   cardSlot?: React.ReactNode
+  manageLink?: { href: string; label: string }
 }
 
 /**
@@ -15,7 +16,12 @@ interface PartnersTeam9ClientProps {
  * Team9's create-drawer render props are functions, which cannot cross the
  * server→client boundary — this component must own their construction.
  */
-export function PartnersTeam9Client({ eventId, toolbar, cardSlot }: PartnersTeam9ClientProps) {
+export function PartnersTeam9Client({
+  eventId,
+  toolbar,
+  cardSlot,
+  manageLink,
+}: PartnersTeam9ClientProps) {
   return (
     <Team9
       categories={[]}
@@ -25,6 +31,7 @@ export function PartnersTeam9Client({ eventId, toolbar, cardSlot }: PartnersTeam
       hideCategories
       toolbar={toolbar}
       cardSlot={cardSlot}
+      manageLink={manageLink}
       renderCreateCategoryDrawer={(ctx) => (
         <CreatePartnerTypeDrawer
           eventId={ctx.eventId ? Number(ctx.eventId) : undefined}

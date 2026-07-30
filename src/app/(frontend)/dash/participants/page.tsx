@@ -38,29 +38,46 @@ function getImageUrl(participant: Participant): string {
 
 function statusColor(status: Participant['status']): BadgeColor {
   switch (status) {
-    case 'approved': return 'green'
-    case 'need-info': return 'amber'
-    case 'cancelled': return 'red'
-    default: return 'zinc'
+    case 'approved':
+      return 'green'
+    case 'need-info':
+      return 'amber'
+    case 'cancelled':
+      return 'red'
+    default:
+      return 'zinc'
   }
 }
 
 function participantToQuickViewItem(participant: Participant, roleName: string): QuickViewItem {
   const fields: NonNullable<QuickViewItem['fields']> = []
   fields.push({ icon: <Mail className="size-4" />, text: participant.email })
-  if (participant.phoneNumber) fields.push({ icon: <Phone className="size-4" />, text: participant.phoneNumber })
-  if (participant.country) fields.push({ icon: <MapPin className="size-4" />, text: participant.country })
-  if (participant.companyName) fields.push({ icon: <Building2 className="size-4" />, text: participant.companyName })
-  if (participant.companyPosition) fields.push({ icon: <Briefcase className="size-4" />, text: participant.companyPosition })
-  if (participant.companyWebsite) fields.push({ icon: <Globe className="size-4" />, text: participant.companyWebsite })
-  if (participant.registrationDate) fields.push({ icon: <Calendar className="size-4" />, text: new Date(participant.registrationDate).toLocaleDateString() })
+  if (participant.phoneNumber)
+    fields.push({ icon: <Phone className="size-4" />, text: participant.phoneNumber })
+  if (participant.country)
+    fields.push({ icon: <MapPin className="size-4" />, text: participant.country })
+  if (participant.companyName)
+    fields.push({ icon: <Building2 className="size-4" />, text: participant.companyName })
+  if (participant.companyPosition)
+    fields.push({ icon: <Briefcase className="size-4" />, text: participant.companyPosition })
+  if (participant.companyWebsite)
+    fields.push({ icon: <Globe className="size-4" />, text: participant.companyWebsite })
+  if (participant.registrationDate)
+    fields.push({
+      icon: <Calendar className="size-4" />,
+      text: new Date(participant.registrationDate).toLocaleDateString(),
+    })
 
   const sections: NonNullable<QuickViewItem['sections']> = []
   if (participant.biography) sections.push({ title: 'Biography', content: participant.biography })
-  if (participant.presentationTopic) sections.push({ title: 'Presentation', content: participant.presentationTopic })
-  if (participant.presentationSummary) sections.push({ title: 'Presentation Summary', content: participant.presentationSummary })
-  if (participant.technicalRequirements) sections.push({ title: 'Technical Requirements', content: participant.technicalRequirements })
-  if (participant.internalNotes) sections.push({ title: 'Internal Notes', content: participant.internalNotes })
+  if (participant.presentationTopic)
+    sections.push({ title: 'Presentation', content: participant.presentationTopic })
+  if (participant.presentationSummary)
+    sections.push({ title: 'Presentation Summary', content: participant.presentationSummary })
+  if (participant.technicalRequirements)
+    sections.push({ title: 'Technical Requirements', content: participant.technicalRequirements })
+  if (participant.internalNotes)
+    sections.push({ title: 'Internal Notes', content: participant.internalNotes })
 
   const badges: NonNullable<QuickViewItem['badges']> = []
   if (participant.status) {
@@ -104,9 +121,8 @@ async function MemberCards({
     <>
       {filtered.map((participant) => {
         const role = participant.participantRole
-        const roleName = typeof role === 'object' && role !== null
-          ? (role as ParticipantRole).name
-          : String(role)
+        const roleName =
+          typeof role === 'object' && role !== null ? (role as ParticipantRole).name : String(role)
         const detailItem = participantToQuickViewItem(participant, roleName)
         return (
           <MemberCard
@@ -122,7 +138,6 @@ async function MemberCards({
     </>
   )
 }
-
 
 export default async function AllParticipantsPage({
   searchParams,
@@ -144,7 +159,19 @@ export default async function AllParticipantsPage({
     getTwDashEvents(userId, organizationIds),
   ])
 
-  const roles = participantRoles.map((r) => ({ id: String(r.id), name: (r as ParticipantRole).name }))
+  const roles = participantRoles.map((r) => ({
+    id: String(r.id),
+    name: (r as ParticipantRole).name,
+  }))
+
+  const activeEventName = eventId ? events.find((e) => String(e.id) === eventId)?.name : undefined
+  const manageLink =
+    eventId && activeEventName
+      ? {
+          href: `/dash/events/${eventId}/participants`,
+          label: `Manage ${activeEventName} participants`,
+        }
+      : undefined
 
   return (
     <>
@@ -176,7 +203,11 @@ export default async function AllParticipantsPage({
             </Suspense>
           }
           events={events.map((e) => ({ id: e.id, name: e.name }))}
-          participantRoles={participantRoles.map((r) => ({ id: r.id, name: (r as ParticipantRole).name }))}
+          participantRoles={participantRoles.map((r) => ({
+            id: r.id,
+            name: (r as ParticipantRole).name,
+          }))}
+          manageLink={manageLink}
         />
       </EventTabsShell>
     </>

@@ -35,6 +35,7 @@ interface ParticipantsTeam9ClientProps {
   members?: ParticipantMember[]
   publicFormUrlBase?: string
   hideCategories?: boolean
+  manageLink?: { href: string; label: string }
 }
 
 /**
@@ -52,6 +53,7 @@ export function ParticipantsTeam9Client({
   members,
   publicFormUrlBase,
   hideCategories,
+  manageLink,
 }: ParticipantsTeam9ClientProps) {
   return (
     <Team9
@@ -63,6 +65,7 @@ export function ParticipantsTeam9Client({
       toolbar={toolbar}
       publicFormUrlBase={publicFormUrlBase}
       cardSlot={cardSlot}
+      manageLink={manageLink}
       renderCreateCategoryDrawer={(ctx) => (
         <CreateParticipantRoleDrawer
           eventId={ctx.eventId ? Number(ctx.eventId) : undefined}

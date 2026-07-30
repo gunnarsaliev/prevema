@@ -2,7 +2,8 @@
 
 import { useState, useTransition, useEffect } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
-import { Plus } from 'lucide-react'
+import Link from 'next/link'
+import { Plus, Users } from 'lucide-react'
 import { CreateEventDrawer } from './CreateEventDrawer'
 import { ScrollableTabsList } from '@/components/shadcnblocks/scrollable-tabslist'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -50,6 +51,8 @@ export function EventTabsShell({
 
   const allEvents = [...events, ...extraEvents.filter((e) => !events.some((ev) => ev.id === e.id))]
   const selectedEventId = optimisticEventId ?? eventId ?? ALL_EVENTS
+  const activeEvent =
+    selectedEventId !== ALL_EVENTS ? allEvents.find((e) => e.id === selectedEventId) : undefined
 
   useEffect(() => {
     if (optimisticEventId && optimisticEventId === (eventId ?? ALL_EVENTS)) {
@@ -114,7 +117,18 @@ export function EventTabsShell({
                     value={event.id}
                     className="relative flex flex-col items-center gap-2 overflow-visible whitespace-nowrap !shadow-none data-[state=active]:text-foreground"
                   >
-                    {event.name}
+                    <span className="flex items-center gap-1.5">
+                      {event.name}
+                      <Link
+                        href={`/dash/events/${event.id}/participants`}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => e.stopPropagation()}
+                        className="rounded p-0.5 opacity-40 hover:opacity-100 hover:bg-muted transition-opacity"
+                        title="Manage participants for this event"
+                      >
+                        <Users className="size-3" />
+                      </Link>
+                    </span>
                     <span
                       className={cn(
                         'absolute -bottom-1 h-0.5 w-full bg-primary opacity-0',

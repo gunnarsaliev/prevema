@@ -29,15 +29,26 @@ export function MemberCard({ name, image, role, detailHref, detailItem }: Member
         >
           <MoreHorizontal className="size-4" />
         </Button>
-        <img
-          src={image}
-          alt={name}
-          className="mx-auto aspect-square size-28 rounded-full border border-border object-cover"
-        />
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="mx-auto block cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          aria-label={`View details for ${name}`}
+        >
+          <img
+            src={image}
+            alt={name}
+            className="aspect-square size-28 rounded-full border border-border object-cover transition-opacity hover:opacity-80"
+          />
+        </button>
         <div className="mt-6 flex flex-col justify-center">
-          <a href={detailHref} className="text-xl font-medium text-primary hover:underline">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="text-xl font-medium text-primary hover:underline focus:outline-none"
+          >
             {name}
-          </a>
+          </button>
           <p className="text-sm text-muted-foreground">{role}</p>
         </div>
       </div>

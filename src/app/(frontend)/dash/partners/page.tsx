@@ -51,9 +51,7 @@ async function PartnerCards({
 }) {
   const partners = await getTwDashPartners(userId, organizationIds, eventId)
 
-  const filtered = typeId
-    ? partners.filter((p) => String(getTypeId(p)) === typeId)
-    : partners
+  const filtered = typeId ? partners.filter((p) => String(getTypeId(p)) === typeId) : partners
 
   return (
     <>
@@ -93,6 +91,12 @@ export default async function AllPartnersPage({
 
   const types = partnerTypes.map((t) => ({ id: String(t.id), name: (t as PartnerType).name }))
 
+  const activeEventName = eventId ? events.find((e) => String(e.id) === eventId)?.name : undefined
+  const manageLink =
+    eventId && activeEventName
+      ? { href: `/dash/events/${eventId}/partners`, label: `Manage ${activeEventName} partners` }
+      : undefined
+
   return (
     <>
       <PageHeader
@@ -122,6 +126,7 @@ export default async function AllPartnersPage({
               />
             </Suspense>
           }
+          manageLink={manageLink}
         />
       </EventTabsShell>
     </>

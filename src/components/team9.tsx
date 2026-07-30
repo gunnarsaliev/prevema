@@ -1,7 +1,18 @@
 'use client'
 
-import { Check, Copy, ExternalLink, MoreHorizontal, Plus, SearchIcon, Share2 } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  Copy,
+  ExternalLink,
+  MoreHorizontal,
+  Plus,
+  SearchIcon,
+  Share2,
+  Users,
+} from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
 import { QuickViewDrawer } from '@/app/(frontend)/dash/components/QuickViewDrawer'
@@ -281,6 +292,8 @@ interface Team9Props {
     onOpenChange: (open: boolean) => void
     onCreated: () => void
   }) => React.ReactNode
+  /** When provided, renders a tab-style link next to "Create new" that navigates away (e.g. "Manage {event} participants"). */
+  manageLink?: { href: string; label: string }
 }
 
 const Team9 = ({
@@ -299,6 +312,7 @@ const Team9 = ({
   renderCreateCategoryDrawer,
   renderCreateItemDrawer,
   renderCreateItemFallbackDrawer,
+  manageLink,
 }: Team9Props) => {
   const CREATE_TAB = '__create__'
 
@@ -396,9 +410,32 @@ const Team9 = ({
                       </span>
                       <span className="absolute -bottom-1 h-0.5 w-full bg-primary opacity-0" />
                     </TabsTrigger>
+                    {manageLink && (
+                      <li className="relative flex flex-col items-center gap-2 overflow-visible whitespace-nowrap">
+                        <Link
+                          href={manageLink.href}
+                          className="flex items-center gap-1 px-1 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                          <Users className="size-3.5" />
+                          {manageLink.label}
+                          <ArrowRight className="size-3.5" />
+                        </Link>
+                        <span className="absolute -bottom-1 h-0.5 w-full bg-primary opacity-0" />
+                      </li>
+                    )}
                   </TabsList>
                 </ScrollableTabsList>
               </Tabs>
+            )}
+            {hideCategories && manageLink && (
+              <Link
+                href={manageLink.href}
+                className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <Users className="size-3.5" />
+                {manageLink.label}
+                <ArrowRight className="size-3.5" />
+              </Link>
             )}
             {publicFormUrlBase && selectedRoleId != null && (
               <div className="flex items-center gap-3 text-sm">
